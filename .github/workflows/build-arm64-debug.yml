@@ -26,6 +26,7 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: 'gradle'
           
       - name: Install build dependencies
         run: |
@@ -37,6 +38,11 @@ jobs:
           APP_ID: ${{ secrets.APP_ID }}
           APP_HASH: ${{ secrets.APP_HASH }}
         run: printf 'APP_ID = %s\nAPP_HASH = %s\n' "$APP_ID" "$APP_HASH" > API_KEYS
+
+      - name: Install Gradle Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp .github/gradle/maven-central-mirror.init.gradle ~/.gradle/init.d/maven-central-mirror.init.gradle
 
       - name: Build arm64 Debug APK
         run: ./gradlew assembleAfatFdArm64Debug -PMG_BUILD_TAG=1.0.0.0 --no-daemon
