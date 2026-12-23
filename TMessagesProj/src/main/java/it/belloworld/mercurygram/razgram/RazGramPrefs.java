@@ -45,8 +45,12 @@ public final class RazGramPrefs {
     private static final String KEY_PIXEL_AVATAR = "rg_pixel_avatar_style";
     private static final String KEY_LOCAL_PREMIUM_BADGE = "rg_local_premium_badge";
     private static final String KEY_LOCAL_PROFILE_ACCENT = "rg_local_profile_accent";
+    private static final String KEY_LOCAL_AVATAR_GLOW = "rg_local_avatar_glow";
+    private static final String KEY_CUSTOM_CHAT_BG = "rg_custom_chat_bg";
     private static final String KEY_GIFTS_ENHANCED = "rg_gifts_enhanced_view";
     private static final String KEY_GIFTS_PARTICLES = "rg_gifts_particles_effect";
+    private static final String KEY_COMMUNITY_BADGES = "rg_community_badges";
+    private static final String KEY_COMMUNITY_USERNAME_BADGE = "rg_community_username_badge";
 
     private RazGramPrefs() {
     }
@@ -109,6 +113,38 @@ public final class RazGramPrefs {
 
     public static void setGiftsParticlesEffect(boolean value) {
         prefs().edit().putBoolean(KEY_GIFTS_PARTICLES, value).apply();
+    }
+
+    public static boolean isLocalAvatarGlow() {
+        return prefs().getBoolean(KEY_LOCAL_AVATAR_GLOW, true);
+    }
+
+    public static void setLocalAvatarGlow(boolean value) {
+        prefs().edit().putBoolean(KEY_LOCAL_AVATAR_GLOW, value).apply();
+    }
+
+    public static boolean isCustomChatBg() {
+        return prefs().getBoolean(KEY_CUSTOM_CHAT_BG, false);
+    }
+
+    public static void setCustomChatBg(boolean value) {
+        prefs().edit().putBoolean(KEY_CUSTOM_CHAT_BG, value).apply();
+    }
+
+    public static boolean isCommunityBadges() {
+        return prefs().getBoolean(KEY_COMMUNITY_BADGES, true);
+    }
+
+    public static void setCommunityBadges(boolean value) {
+        prefs().edit().putBoolean(KEY_COMMUNITY_BADGES, value).apply();
+    }
+
+    public static boolean isCommunityUsernameBadge() {
+        return prefs().getBoolean(KEY_COMMUNITY_USERNAME_BADGE, true);
+    }
+
+    public static void setCommunityUsernameBadge(boolean value) {
+        prefs().edit().putBoolean(KEY_COMMUNITY_USERNAME_BADGE, value).apply();
     }
 
     public static int getAccentColor() {

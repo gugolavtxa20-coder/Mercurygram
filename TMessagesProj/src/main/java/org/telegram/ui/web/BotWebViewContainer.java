@@ -4298,7 +4298,19 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, String url) {
                     if (url == null) return false;
-                    if (url.trim().startsWith("sms:")) {
+                    String trimmed = url.trim();
+                    if (trimmed.startsWith("https://t.me/") || trimmed.startsWith("http://t.me/") || trimmed.startsWith("tg://")) {
+                        try {
+                            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(trimmed));
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            context.startActivity(intent);
+                            return true;
+                        } catch (Exception e) {
+                            Browser.openUrl(context, trimmed);
+                            return true;
+                        }
+                    }
+                    if (trimmed.startsWith("sms:")) {
                         return false;
                     }
                     if (url.trim().startsWith("tel:")) {

@@ -391,4 +391,18 @@
     <string name="RazGramAskBardz">@bardz</string>
     <string name="RazGramAskSliserkopi">@sliserkopi</string>
     <string name="RazGramOpenChat">Чат @RazGram2</string>
+
+    <!-- Visual Pack & Community Badges -->
+    <string name="RazGramCustomChatBg">Фон чата RazGram</string>
+    <string name="RazGramCustomChatBgSub">Тёплый песочный градиент с лёгким паттерном пиксельного самолёта</string>
+    <string name="RazGramLocalAvatarGlow">Рамка-свечение аватарки</string>
+    <string name="RazGramLocalAvatarGlowSub">Золотисто-оранжевая градиентная рамка вокруг аватарки в профиле</string>
+    <string name="RazGramCommunityBadges">Бейджи RazGram Community</string>
+    <string name="RazGramCommunityBadgesSub">Показывать RazGram Dev (@bardz, @sliserkopi), участников @RazGram1 и bio-бейджи</string>
+    <string name="RazGramCommunityUsernameBadge">Бейдж по username</string>
+    <string name="RazGramCommunityUsernameBadgeSub">Показывать RG User, если username содержит «razgram»</string>
+    <string name="RazGramGiftsShowcase">Витрина подарков RazGram</string>
+    <string name="RazGramGiftsShowcaseSub">Локальное превью карточек подарков с тёплым свечением и искрами</string>
+    <string name="RazGramGiftsShowcaseTitle">Витрина подарков RazGram</string>
+    <string name="RazGramGiftsShowcaseDesc">Локальное визуальное превью. Взаимные кастомные подарки между двумя RazGram-юзерами требуют общего бота/сервера (отдельный этап).</string>
 </resources>

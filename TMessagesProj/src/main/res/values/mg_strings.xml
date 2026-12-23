@@ -391,4 +391,18 @@
     <string name="RazGramAskBardz">@bardz</string>
     <string name="RazGramAskSliserkopi">@sliserkopi</string>
     <string name="RazGramOpenChat">Chat @RazGram2</string>
+
+    <!-- Visual Pack & Community Badges -->
+    <string name="RazGramCustomChatBg">RazGram chat wallpaper</string>
+    <string name="RazGramCustomChatBgSub">Warm sand gradient with subtle pixel-art plane pattern in chats</string>
+    <string name="RazGramLocalAvatarGlow">Avatar glow ring</string>
+    <string name="RazGramLocalAvatarGlowSub">Golden-orange gradient ring around avatars in profiles</string>
+    <string name="RazGramCommunityBadges">RazGram Community badges</string>
+    <string name="RazGramCommunityBadgesSub">Show RazGram Dev (@bardz, @sliserkopi), @RazGram1 members and bio badges</string>
+    <string name="RazGramCommunityUsernameBadge">Username-based RG badge</string>
+    <string name="RazGramCommunityUsernameBadgeSub">Show RG User badge if a username contains \"razgram\"</string>
+    <string name="RazGramGiftsShowcase">RazGram gifts showcase</string>
+    <string name="RazGramGiftsShowcaseSub">Preview local gift card styles with warm glow and sparkles</string>
+    <string name="RazGramGiftsShowcaseTitle">RazGram Gifts Showcase</string>
+    <string name="RazGramGiftsShowcaseDesc">Local visual preview. Mutual custom gifts between two RazGram users require a shared bot/server (planned for a later stage).</string>
 </resources>

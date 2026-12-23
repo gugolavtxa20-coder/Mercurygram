@@ -117,6 +117,10 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                 }
                 return;
             }
+            if (it.belloworld.mercurygram.razgram.RazGramPrefs.isCustomChatBg()) {
+                it.belloworld.mercurygram.razgram.RazGramChatBackgroundDrawable.draw(getContext(), canvas, getWidth(), getHeight());
+                return;
+            }
             Drawable newDrawable = getNewDrawable();
             boolean newMotion = getNewDrawableMotion();
             if (newDrawable != backgroundDrawable && newDrawable != null) {

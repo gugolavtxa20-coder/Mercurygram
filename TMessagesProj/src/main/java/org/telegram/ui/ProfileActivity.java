@@ -5827,6 +5827,30 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (animatedEmojiDrawable != null && animatedEmojiDrawable.getImageReceiver() != null) {
                     animatedEmojiDrawable.getImageReceiver().startAnimation();
                 }
+                if (it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalAvatarGlow()) {
+                    float w = getWidth();
+                    float h = getHeight();
+                    if (w > 0 && h > 0) {
+                        float stroke = dp(3f);
+                        float cx = w * 0.5f;
+                        float cy = h * 0.5f;
+                        float r = Math.min(w, h) * 0.5f - stroke * 0.5f;
+                        Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                        glowPaint.setStyle(Paint.Style.STROKE);
+                        glowPaint.setStrokeWidth(stroke);
+                        glowPaint.setShader(new android.graphics.LinearGradient(
+                                0, 0, w, h,
+                                new int[]{
+                                        it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_COCKATIEL_YELLOW,
+                                        it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_CHEEK_ORANGE,
+                                        it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_SAND_WARM
+                                },
+                                new float[]{0f, 0.55f, 1f},
+                                android.graphics.Shader.TileMode.CLAMP
+                        ));
+                        canvas.drawCircle(cx, cy, r, glowPaint);
+                    }
+                }
             }
         };
         avatarImage.createBlurEffect(getActionsExtraHeight());
@@ -12512,9 +12536,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarImage.setAnimateFromImageReceiver(fromAvatarImage.getImageReceiver());
             }
             {
-                nameTextView.setText(newString);
+                CharSequence rgName = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(newString, currentAccount, user, true);
+                nameTextView.setText(rgName);
                 if (simpleActionBar != null) {
-                    simpleActionBar.setTitle(newString);
+                    simpleActionBar.setTitle(rgName);
                 }
                 onlineTextView.setDrawablePadding(dp(9));
                 onlineTextView.setRightDrawableInside(true);

@@ -113,6 +113,11 @@ public class MercurygramSettingsActivity extends UniversalFragment {
     private static final int ID_RG_ABOUT_CHAT = 113;
     private static final int ID_RG_ABOUT_WEBSITE = 114;
     private static final int ID_RG_ABOUT_ASK = 115;
+    private static final int ID_RG_CUSTOM_CHAT_BG = 116;
+    private static final int ID_RG_LOCAL_AVATAR_GLOW = 117;
+    private static final int ID_RG_COMMUNITY_BADGES = 118;
+    private static final int ID_RG_COMMUNITY_USERNAME_BADGE = 119;
+    private static final int ID_RG_GIFTS_SHOWCASE = 120;
 
     private static final String REPO_URL = "https://github.com/gugolavtxa20-coder/Mercurygram";
 
@@ -140,6 +145,10 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                         LocaleController.getString(R.string.RazGramPixelAvatarStyle),
                         LocaleController.getString(R.string.RazGramPixelAvatarStyleSub))
                 .setChecked(RazGramPrefs.isPixelAvatarStyle()));
+        items.add(UItem.asButtonCheck(ID_RG_CUSTOM_CHAT_BG,
+                        LocaleController.getString(R.string.RazGramCustomChatBg),
+                        LocaleController.getString(R.string.RazGramCustomChatBgSub))
+                .setChecked(RazGramPrefs.isCustomChatBg()));
         items.add(UItem.asButton(ID_RG_OPEN_THEMES,
                 R.drawable.msg_theme,
                 LocaleController.getString(R.string.RazGramThemePicker),
@@ -207,6 +216,18 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                         LocaleController.getString(R.string.RazGramLocalProfileAccent),
                         LocaleController.getString(R.string.RazGramLocalProfileAccentSub))
                 .setChecked(RazGramPrefs.isLocalProfileAccent()));
+        items.add(UItem.asButtonCheck(ID_RG_LOCAL_AVATAR_GLOW,
+                        LocaleController.getString(R.string.RazGramLocalAvatarGlow),
+                        LocaleController.getString(R.string.RazGramLocalAvatarGlowSub))
+                .setChecked(RazGramPrefs.isLocalAvatarGlow()));
+        items.add(UItem.asButtonCheck(ID_RG_COMMUNITY_BADGES,
+                        LocaleController.getString(R.string.RazGramCommunityBadges),
+                        LocaleController.getString(R.string.RazGramCommunityBadgesSub))
+                .setChecked(RazGramPrefs.isCommunityBadges()));
+        items.add(UItem.asButtonCheck(ID_RG_COMMUNITY_USERNAME_BADGE,
+                        LocaleController.getString(R.string.RazGramCommunityUsernameBadge),
+                        LocaleController.getString(R.string.RazGramCommunityUsernameBadgeSub))
+                .setChecked(RazGramPrefs.isCommunityUsernameBadge()));
         items.add(UItem.asButtonCheck(ID_HIDE_PREMIUM_PROMO,
                         LocaleController.getString(R.string.MercurygramHidePremiumPromo),
                         LocaleController.getString(R.string.RazGramHidePremiumPromoSub))
@@ -223,6 +244,10 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                         LocaleController.getString(R.string.RazGramGiftsParticlesEffect),
                         LocaleController.getString(R.string.RazGramGiftsParticlesEffectSub))
                 .setChecked(RazGramPrefs.isGiftsParticlesEffect()));
+        items.add(UItem.asButton(ID_RG_GIFTS_SHOWCASE,
+                R.drawable.menu_gift,
+                LocaleController.getString(R.string.RazGramGiftsShowcase),
+                ""));
         items.add(UItem.asShadow(null));
 
         // === Preserved Mercurygram Section: Media & Camera ===
@@ -557,6 +582,25 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 RazGramPrefs.setPixelAvatarStyle(!RazGramPrefs.isPixelAvatarStyle());
                 refreshList();
                 break;
+            case ID_RG_CUSTOM_CHAT_BG:
+                RazGramPrefs.setCustomChatBg(!RazGramPrefs.isCustomChatBg());
+                refreshList();
+                break;
+            case ID_RG_LOCAL_AVATAR_GLOW:
+                RazGramPrefs.setLocalAvatarGlow(!RazGramPrefs.isLocalAvatarGlow());
+                refreshList();
+                break;
+            case ID_RG_COMMUNITY_BADGES:
+                RazGramPrefs.setCommunityBadges(!RazGramPrefs.isCommunityBadges());
+                refreshList();
+                break;
+            case ID_RG_COMMUNITY_USERNAME_BADGE:
+                RazGramPrefs.setCommunityUsernameBadge(!RazGramPrefs.isCommunityUsernameBadge());
+                refreshList();
+                break;
+            case ID_RG_GIFTS_SHOWCASE:
+                showGiftsShowcaseDialog();
+                break;
             case ID_RG_OPEN_THEMES:
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
                 break;
@@ -782,6 +826,83 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 presentFragment(new MercurygramEmojiSettingsActivity());
                 break;
         }
+    }
+
+    private void showGiftsShowcaseDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        boolean dark = Theme.isCurrentThemeDark();
+        int accent1 = RazGramPrefs.getAccentColor();
+        int accent2 = RazGramPrefs.getAccentColorEnd();
+        boolean sparkles = RazGramPrefs.isGiftsParticlesEffect();
+
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(10), AndroidUtilities.dp(20), AndroidUtilities.dp(10));
+
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+
+        String[] names = new String[]{"Corella Plane", "Golden Star", "Warm Crest"};
+        String[] badges = new String[]{sparkles ? "✦ PRO" : "PRO", sparkles ? "✧ RARE" : "RARE", sparkles ? "✦ VIP" : "VIP"};
+        for (int i = 0; i < names.length; i++) {
+            LinearLayout card = new LinearLayout(context);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER);
+            card.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(10));
+            GradientDrawable bg = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    dark
+                            ? new int[]{ColorUtils.blendARGB(0xFF2B251F, accent1, 0.25f), 0xFF1F1B17}
+                            : new int[]{RazGramPrefs.COLOR_CREAM_BG, RazGramPrefs.COLOR_SAND_LIGHT}
+            );
+            bg.setCornerRadius(AndroidUtilities.dp(14));
+            bg.setStroke(AndroidUtilities.dp(1.5f), ColorUtils.setAlphaComponent(i == 1 ? accent2 : accent1, 140));
+            card.setBackground(bg);
+
+            ImageView iv = new ImageView(context);
+            iv.setImageResource(i == 0 ? R.drawable.razgram_logo : (i == 1 ? R.drawable.razgram_avatar : R.drawable.menu_gift));
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            card.addView(iv, LayoutHelper.createLinear(44, 44));
+
+            TextView tv = new TextView(context);
+            tv.setText(names[i]);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            tv.setTypeface(AndroidUtilities.bold());
+            tv.setGravity(Gravity.CENTER);
+            tv.setTextColor(dark ? Color.WHITE : RazGramPrefs.COLOR_CHARCOAL_OUTLINE);
+            card.addView(tv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 2));
+
+            TextView pill = new TextView(context);
+            pill.setText(badges[i]);
+            pill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9);
+            pill.setTypeface(Typeface.DEFAULT_BOLD);
+            pill.setTextColor(Color.WHITE);
+            pill.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(2), AndroidUtilities.dp(6), AndroidUtilities.dp(2));
+            GradientDrawable pbg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{accent1, accent2});
+            pbg.setCornerRadius(AndroidUtilities.dp(8));
+            pill.setBackground(pbg);
+            card.addView(pill, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+            LinearLayout.LayoutParams lp = LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f);
+            if (i < names.length - 1) lp.rightMargin = AndroidUtilities.dp(8);
+            row.addView(card, lp);
+        }
+        root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView desc = new TextView(context);
+        desc.setText(LocaleController.getString(R.string.RazGramGiftsShowcaseDesc));
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        desc.setTextColor(dark ? 0xFFD9CFC0 : RazGramPrefs.COLOR_TAUPE_GREY);
+        desc.setGravity(Gravity.CENTER);
+        root.addView(desc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 12, 0, 0));
+
+        showDialog(new AlertDialog.Builder(context)
+                .setTitle(LocaleController.getString(R.string.RazGramGiftsShowcaseTitle))
+                .setView(root)
+                .setPositiveButton(LocaleController.getString(R.string.OK), null)
+                .create());
     }
 
     private void showAccentPresetDialog() {

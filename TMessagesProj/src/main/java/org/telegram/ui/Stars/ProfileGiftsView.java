@@ -522,6 +522,22 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         canvas.save();
         canvas.clipRect(0, 0, getWidth(), expandY);
 
+        if (it.belloworld.mercurygram.razgram.RazGramPrefs.isGiftsEnhancedView()
+                && it.belloworld.mercurygram.razgram.RazGramPrefs.isGiftsParticlesEffect()) {
+            android.graphics.Paint sparklePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            sparklePaint.setColor(0x99F6D838);
+            float t = (System.currentTimeMillis() % 2400L) / 2400f;
+            float baseR = Math.max(aw, ah) * 0.62f;
+            for (int i = 0; i < 6; i++) {
+                double ang = (Math.PI * 2.0 * i / 6.0) + t * Math.PI * 2.0;
+                float sx = (ax + aw * 0.5f) + (float) Math.cos(ang) * baseR;
+                float sy = (ay + ah * 0.5f) + (float) Math.sin(ang) * baseR * 0.72f;
+                float pr = dp(2.0f + (i % 2) * 1.2f);
+                sparklePaint.setColor(i % 2 == 0 ? 0xAAF6D838 : 0x99F05A28);
+                canvas.drawCircle(sx, sy, pr, sparklePaint);
+            }
+        }
+
         final float acx = ax + aw / 2.0f;
         final float acy = ay + ah / 2.0f;
 

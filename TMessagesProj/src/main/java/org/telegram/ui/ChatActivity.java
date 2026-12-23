@@ -20781,7 +20781,10 @@ public class ChatActivity extends BaseFragment implements
                     }
                 } else if (threadMessageId > 0) {
                     final TLRPC.User user = getMessagesController().getUser(threadMessageId);
-                    avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(user))), user.scam, user.fake, user.verified, user.premium, user.emoji_status, animated);
+                    CharSequence rgChatTitle = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
+                            AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(user))),
+                            currentAccount, user, true);
+                    avatarContainer.setTitle(rgChatTitle, user.scam, user.fake, user.verified, user.premium, user.emoji_status, animated);
                 } else {
                     TLRPC.Chat chat = getMessagesController().getChat(-threadMessageId);
                     if (chat == null) chat = currentChat;
