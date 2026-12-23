@@ -30,7 +30,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y meson ninja-build yasm cmake pkg-config libtool automake autoconf
+          sudo apt-get install -y meson ninja-build yasm cmake pkg-config libtool automake autoconf gperf
           
       - name: Write API_KEYS
         env:
