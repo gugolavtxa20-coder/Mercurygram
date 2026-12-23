@@ -1,50 +1,68 @@
 // Init script: prepend Google Maven Central mirror ahead of mavenCentral()
-// across pluginManagement, dependencyResolutionManagement, buildscript,
-// allprojects, buildSrc, and included builds to avoid Maven Central 429 limits.
+// without ever dropping gradlePluginPortal() or any existing repositories.
 
 def mirrorName = 'GoogleMavenCentralMirror'
 def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
 
-def prependMirror = { repos ->
+def prependMirror = { repos, ensurePluginPortal ->
     if (repos == null) {
         return
     }
     try {
-        def existing = repos.find { it.name == mirrorName || (it.hasProperty('url') && it.url?.toString()?.startsWith(mirrorUrl)) }
-        if (existing != null) {
-            def idx = repos.indexOf(existing)
-            if (idx > 0) {
-                repos.remove(existing)
-                repos.add(0, existing)
+        // Remember whether the repo handler was empty before we touch it,
+        // because adding any repo to pluginManagement disables Gradle's
+        // implicit default gradlePluginPortal()!
+        def wasEmpty = repos.isEmpty()
+
+        def existing = repos.find {
+            it.name == mirrorName || (it.hasProperty('url') && it.url?.toString()?.startsWith(mirrorUrl))
+        }
+        if (existing == null) {
+            existing = repos.maven { repo ->
+                repo.name = mirrorName
+                repo.url = mirrorUrl
             }
-            return
         }
-        def mirror = repos.maven { repo ->
-            repo.name = mirrorName
-            repo.url = mirrorUrl
+
+        // Move ONLY our mirror entry to index 0 (never remove other repositories)
+        def idx = repos.indexOf(existing)
+        if (idx > 0) {
+            repos.remove(existing)
+            repos.add(0, existing)
         }
-        repos.remove(mirror)
-        repos.add(0, mirror)
+
+        // Ensure gradlePluginPortal() and mavenCentral() remain available for plugins
+        if (ensurePluginPortal) {
+            def hasPortal = repos.any {
+                it.name == 'Gradle Central Plugin Repository' ||
+                    (it.hasProperty('url') && it.url?.toString()?.contains('plugins.gradle.org'))
+            }
+            if (wasEmpty || !hasPortal) {
+                repos.gradlePluginPortal()
+            }
+            def hasCentral = repos.any {
+                it.name == 'MavenRepo' ||
+                    (it.hasProperty('url') && it.url?.toString()?.contains('repo.maven.apache.org'))
+            }
+            if (wasEmpty || !hasCentral) {
+                repos.mavenCentral()
+            }
+        }
     } catch (Throwable ignored) {
         // Ignore if repositories are locked (e.g., FAIL_ON_PROJECT_REPOS)
     }
 }
 
-gradle.beforeSettings { settings ->
-    prependMirror(settings.pluginManagement.repositories)
-    prependMirror(settings.dependencyResolutionManagement.repositories)
-}
-
 gradle.settingsEvaluated { settings ->
-    prependMirror(settings.pluginManagement.repositories)
-    prependMirror(settings.dependencyResolutionManagement.repositories)
+    prependMirror(settings.pluginManagement.repositories, true)
+    prependMirror(settings.dependencyResolutionManagement.repositories, false)
 }
 
 gradle.allprojects { project ->
-    prependMirror(project.buildscript.repositories)
-    prependMirror(project.repositories)
+    prependMirror(project.buildscript.repositories, false)
+    prependMirror(project.repositories, false)
     project.afterEvaluate {
-        prependMirror(project.buildscript.repositories)
-        prependMirror(project.repositories)
+        prependMirror(project.buildscript.repositories, false)
+        prependMirror(project.repositories, false)
     }
 }
