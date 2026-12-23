@@ -296,10 +296,14 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                         LocaleController.getString(R.string.RazGramProxyToggle),
                         LocaleController.getString(R.string.RazGramProxyToggleSub))
                 .setChecked(SharedConfig.isProxyEnabled()));
+        String proxyAddr = (SharedConfig.currentProxy != null
+                && SharedConfig.currentProxy.settings != null
+                && SharedConfig.currentProxy.settings.getAddress() != null)
+                ? SharedConfig.currentProxy.settings.getAddress() : "";
         items.add(UItem.asButton(ID_RG_PROXY_SETTINGS,
                 R.drawable.msg_settings,
                 LocaleController.getString(R.string.RazGramProxyOpenSettings),
-                SharedConfig.currentProxy != null ? SharedConfig.currentProxy.address : ""));
+                proxyAddr));
         items.add(UItem.asShadow(LocaleController.getString(R.string.RazGramProxyAbout)));
 
         // === Preserved Mercurygram Section: Media & Camera ===
