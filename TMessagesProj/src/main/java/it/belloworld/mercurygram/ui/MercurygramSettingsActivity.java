@@ -145,7 +145,7 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                         LocaleController.getString(R.string.RazGramUseSystemFontSub))
                 .setChecked(SharedConfig.useSystemFont));
         items.add(UItem.asButton(ID_EMOJI_PACK,
-                R.drawable.msg_emoji,
+                R.drawable.msg_emoji_smiles,
                 LocaleController.getString(R.string.MercurygramEmojiTitle),
                 emojiPackShortLabel()));
         items.add(UItem.asShadow(MgSettingsScope.withAllAccountsNote(
