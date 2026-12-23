@@ -1482,7 +1482,7 @@ public class LocaleController {
         if (value == null) {
             return "LOC_ERR:" + key;
         }
-        return value;
+        return it.belloworld.mercurygram.razgram.RazGramBrand.rewriteUiString(key, value);
     }
 
     public static String getServerString(String key) {
