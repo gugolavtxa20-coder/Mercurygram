@@ -424,7 +424,8 @@ public class LocaleController {
     // in it.lang), so cloud lookup must be bypassed or our local strings.xml
     // override never wins on non-English locales.
     private static final Set<String> MG_LOCAL_ONLY_KEYS = new HashSet<>(Arrays.asList(
-            "AppName", "TelegramVersion"));
+            "AppName", "AppNameBeta", "TelegramVersion", "Page1Title", "Page1Message",
+            "RazGramTitle", "RazGramIntroTagline", "RazGramHeroBuildTag"));
     private String languageOverride;
     private boolean changingConfiguration = false;
     private boolean reloadLastFile;
@@ -1478,9 +1479,14 @@ public class LocaleController {
     }
 
     private String getStringInternal(String key, String fallback, int res) {
-        final String value = getStringV2(key, res, fallback);
+        String value = getStringV2(key, res, fallback);
+        if (value == null && res != 0 && ApplicationLoader.applicationContext != null) {
+            try {
+                value = ApplicationLoader.applicationContext.getString(res);
+            } catch (Exception ignore) {}
+        }
         if (value == null) {
-            return "LOC_ERR:" + key;
+            return key != null ? "LOC_ERR:" + key : "";
         }
         return it.belloworld.mercurygram.razgram.RazGramBrand.rewriteUiString(key, value);
     }
@@ -1660,10 +1666,16 @@ public class LocaleController {
 
     private static String formatString(String key, String fallback, int res, Object... args) {
         try {
-            final String value = getInstance().getStringV2(key, res, fallback);
-            if (value == null) {
-                return "LOC_ERR: " + key;
+            String value = getInstance().getStringV2(key, res, fallback);
+            if (value == null && res != 0 && ApplicationLoader.applicationContext != null) {
+                try {
+                    value = ApplicationLoader.applicationContext.getString(res);
+                } catch (Exception ignore) {}
             }
+            if (value == null) {
+                return key != null ? "LOC_ERR: " + key : "";
+            }
+            value = it.belloworld.mercurygram.razgram.RazGramBrand.rewriteUiString(key, value);
 
             if (getInstance().currentLocale != null) {
                 return String.format(getInstance().currentLocale, value, args);
@@ -1675,10 +1687,11 @@ public class LocaleController {
             if (res != 0) {
                 // a broken language pack string (bad placeholders): show the built-in one instead of LOC_ERR
                 try {
-                    return String.format(ApplicationLoader.applicationContext.getString(res), args);
+                    return it.belloworld.mercurygram.razgram.RazGramBrand.rewriteUiString(
+                            key, String.format(ApplicationLoader.applicationContext.getString(res), args));
                 } catch (Exception ignore) {}
             }
-            return "LOC_ERR: " + key;
+            return key != null ? "LOC_ERR: " + key : "";
         }
     }
 
@@ -4795,7 +4808,8 @@ public class LocaleController {
         final Context context = ApplicationLoader.applicationContext;
         String value;
 
-        if (BuildVars.USE_CLOUD_STRINGS && !MG_LOCAL_ONLY_KEYS.contains(key)) {
+        boolean localOnly = key != null && (MG_LOCAL_ONLY_KEYS.contains(key) || key.startsWith("RazGram"));
+        if (BuildVars.USE_CLOUD_STRINGS && !localOnly) {
             value = localizationExternal.getByResNameOrResId(context, key, stringRes);
             if (value != null) {
                 return value;
@@ -4813,7 +4827,17 @@ public class LocaleController {
             return value;
         }
 
-        return localizationInternal.getByResName(fallback);
+        value = localizationInternal.getByResName(fallback);
+        if (value != null) {
+            return value;
+        }
+
+        if (stringRes != 0 && context != null) {
+            try {
+                return context.getString(stringRes);
+            } catch (Exception ignore) {}
+        }
+        return null;
     }
 
 

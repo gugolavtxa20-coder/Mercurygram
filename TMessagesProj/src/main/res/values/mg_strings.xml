@@ -305,4 +305,80 @@
     <string name="MercurygramVaultTextOnly">Only text can be sent to the encrypted vault.</string>
     <string name="MercurygramVaultTooLong">Too long to edit as one note.</string>
     <string name="MercurygramVaultSearching">Looking for your vault…</string>
+
+    <!-- RazGram UI & Settings strings -->
+    <!-- Brand & Hero -->
+    <string name="RazGramTitle">RazGram</string>
+    <string name="RazGramSettingsSubtitle">Themes, folders, visual tweaks and privacy</string>
+    <string name="RazGramHeroTagline">Custom client with cockatiel spirit</string>
+    <string name="RazGramHeroBuildTag">Build %1$s</string>
+
+    <!-- Sections (AyuGram style) -->
+    <string name="RazGramSectionAppearance">Appearance &amp; themes</string>
+    <string name="RazGramSectionChatsFolders">Chats &amp; folders</string>
+    <string name="RazGramSectionLocalPremium">Local Premium &amp; visuals</string>
+    <string name="RazGramSectionGiftsEffects">Gifts &amp; effects</string>
+    <string name="RazGramSectionMedia">Media &amp; camera</string>
+    <string name="RazGramSectionPrivacy">Privacy &amp; security</string>
+    <string name="RazGramSectionSystem">Accounts, push &amp; updates</string>
+    <string name="RazGramSectionAbout">About RazGram</string>
+
+    <!-- Section 1: Appearance & themes -->
+    <string name="RazGramAccentEnabled">RazGram accent palette</string>
+    <string name="RazGramAccentEnabledSub">Warm sand, yellow and orange accents across RazGram screens and onboarding</string>
+    <string name="RazGramAccentPreset">Accent color</string>
+    <string name="RazGramAccentPresetOrange">Cockatiel Orange</string>
+    <string name="RazGramAccentPresetYellow">Sunny Yellow</string>
+    <string name="RazGramAccentPresetSand">Warm Sand</string>
+    <string name="RazGramAccentPresetBlue">Classic Blue</string>
+    <string name="RazGramPixelAvatarStyle">Pixel plane logo &amp; avatars</string>
+    <string name="RazGramPixelAvatarStyleSub">Use the RazGram pixel-art cockatiel plane on intro, headers and default placeholders</string>
+    <string name="RazGramUseSystemFontSub">Replace bundled Roboto with your device system font</string>
+    <string name="RazGramEmojiPackSub">Use system emoji or import a custom emoji pack</string>
+    <string name="RazGramThemePicker">App themes</string>
+    <string name="RazGramThemePickerSub">Open standard day/night and color theme settings</string>
+
+    <!-- Section 2: Chats & folders -->
+    <string name="RazGramDefaultFolderSub">Folder opened automatically when launching RazGram</string>
+    <string name="RazGramHideAllTabSub">Hide the \"All Chats\" tab; long press the title bar to reveal it</string>
+    <string name="RazGramHideChatKeyboardSub">Automatically close the keyboard while scrolling through messages</string>
+    <string name="RazGramMessageDetailsSub">Add \"Message Details\" (ID, date, file info, JSON export) to message menu</string>
+    <string name="RazGramShowCharCounterSub">Display current character count while composing long messages</string>
+    <string name="RazGramDeleteForAllSub">Pre-select \"Delete for everyone\" in deletion confirmation dialogs</string>
+    <string name="RazGramSavedHistorySub">Keep deleted and edited messages locally (except secret chats)</string>
+    <string name="RazGramClearSavedHistorySub">Permanently remove all locally cached deleted and edited messages</string>
+    <string name="RazGramHideStoriesSub">Hide the stories carousel above your chat list</string>
+
+    <!-- Section 3: Local Premium / visuals -->
+    <string name="RazGramLocalPremiumBadge">Local Premium badge</string>
+    <string name="RazGramLocalPremiumBadgeSub">Show a decorative RazGram Premium star badge locally (client-side only)</string>
+    <string name="RazGramLocalProfileAccent">Profile accent highlight</string>
+    <string name="RazGramLocalProfileAccentSub">Apply warm RazGram header accents to your profile and settings card</string>
+    <string name="RazGramHidePremiumPromoSub">Hide subscription promo rows and banners in chats and settings</string>
+    <string name="RazGramLocalPremiumNote">Local visual options work strictly on this device and do not bypass server-side limits.</string>
+
+    <!-- Section 4: Gifts & effects -->
+    <string name="RazGramGiftsEnhancedView">Enhanced gifts view</string>
+    <string name="RazGramGiftsEnhancedViewSub">Highlight gift cards with warm RazGram framing and improved contrast</string>
+    <string name="RazGramGiftsParticlesEffect">Glow &amp; sparkle effects</string>
+    <string name="RazGramGiftsParticlesEffectSub">Enable decorative shimmer and glow accents on gift previews and RazGram header</string>
+
+    <!-- Media sub descriptions -->
+    <string name="RazGramRearRoundVideosSub">Start recording video messages with the rear camera</string>
+    <string name="RazGramInAppCameraSub">Show live camera preview inside the attachment panel</string>
+    <string name="RazGramHideCameraTileSub">Hide the camera tile when in-app camera is disabled</string>
+    <string name="RazGramDisableLivePhotosSub">Send Motion Photos as static images by default</string>
+    <string name="RazGramDisableProximitySub">Prevent screen from turning off near your face during playback</string>
+
+    <!-- About -->
+    <string name="RazGramAboutVersion">Version</string>
+    <string name="RazGramAboutBuildTag">Build tag (MG_BUILD_TAG)</string>
+    <string name="RazGramAboutPackage">Package ID</string>
+    <string name="RazGramAboutBasedOn">Based on Mercurygram</string>
+    <string name="RazGramAboutBasedOnValue">Preserves Folders, Vault, Tor &amp; Privacy</string>
+    <string name="RazGramAboutSource">Source repository</string>
+    <string name="RazGramAboutFooter">RazGram is a custom Android client with warm cockatiel styling. Server-side links, APIs and sync remain compatible.</string>
+
+    <!-- Intro / Splash -->
+    <string name="RazGramIntroTagline">The **fast**, **warm** and **private**\nmessaging app.</string>
 </resources>

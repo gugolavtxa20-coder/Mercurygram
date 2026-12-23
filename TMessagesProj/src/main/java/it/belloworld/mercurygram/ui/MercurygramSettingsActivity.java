@@ -501,7 +501,12 @@ public class MercurygramSettingsActivity extends UniversalFragment {
         textCol.addView(subView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 6));
 
         TextView buildPill = new TextView(context);
-        buildPill.setText(LocaleController.formatString("RazGramHeroBuildTag", R.string.RazGramHeroBuildTag, MgUpdateChecker.currentInstallVersion()));
+        String buildTag = MgUpdateChecker.currentInstallVersion();
+        String buildText = LocaleController.formatString(R.string.RazGramHeroBuildTag, buildTag);
+        if (buildText == null || buildText.isEmpty() || buildText.startsWith("LOC_ERR")) {
+            buildText = "Build " + buildTag;
+        }
+        buildPill.setText(buildText);
         buildPill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         buildPill.setTypeface(AndroidUtilities.bold());
         buildPill.setTextColor(RazGramPrefs.getAccentTextColor());

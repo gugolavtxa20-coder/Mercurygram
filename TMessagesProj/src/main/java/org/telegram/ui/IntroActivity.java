@@ -108,8 +108,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private TextView startMessagingButton;
     private FrameLayout frameLayout2;
     private FrameLayout frameContainerView;
+    private View razgramCircleView;
     private ImageView razgramPlaneView;
     private TextureView glTextureView;
+    private ValueAnimator razgramIntroAnimator;
+    private boolean razgramIntroDone = false;
 
     private RLottieDrawable darkThemeDrawable;
 
@@ -255,7 +258,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         textureView.setAlpha(0f);
         frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
 
-        // RazGram pixel-art cockatiel plane hero badge for page 0
+        // RazGram animated hero: crooked warm circle straightened by pixel-art cockatiel plane flying in from the right
         GradientDrawable planeBadgeBg = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 new int[]{
@@ -265,14 +268,29 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 }
         );
         planeBadgeBg.setShape(GradientDrawable.OVAL);
-        planeBadgeBg.setStroke(dp(2.5f), Theme.multAlpha(it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_CHEEK_ORANGE, 0.35f));
+        planeBadgeBg.setStroke(dp(2.5f), Theme.multAlpha(it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_CHEEK_ORANGE, 0.45f));
+
+        razgramCircleView = new View(context);
+        razgramCircleView.setBackground(planeBadgeBg);
+        // Start visibly crooked/off-center so the plane can "fix" it
+        razgramCircleView.setTranslationX(-dp(18));
+        razgramCircleView.setTranslationY(dp(12));
+        razgramCircleView.setRotation(-14f);
+        razgramCircleView.setScaleX(0.90f);
+        razgramCircleView.setScaleY(0.90f);
+        frameLayout2.addView(razgramCircleView, LayoutHelper.createFrame(136, 136, Gravity.CENTER));
+
         razgramPlaneView = new ImageView(context);
         razgramPlaneView.setImageResource(R.drawable.razgram_logo);
         razgramPlaneView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        razgramPlaneView.setBackground(planeBadgeBg);
-        int pad = dp(18);
-        razgramPlaneView.setPadding(pad, pad, pad, pad);
-        frameLayout2.addView(razgramPlaneView, LayoutHelper.createFrame(136, 136, Gravity.CENTER));
+        // Start off-screen to the right; uniform scale only (never distort)
+        razgramPlaneView.setTranslationX(dp(220));
+        razgramPlaneView.setTranslationY(-dp(70));
+        razgramPlaneView.setRotation(-22f);
+        razgramPlaneView.setScaleX(0.72f);
+        razgramPlaneView.setScaleY(0.72f);
+        razgramPlaneView.setAlpha(0f);
+        frameLayout2.addView(razgramPlaneView, LayoutHelper.createFrame(100, 100, Gravity.CENTER));
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override
             public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
@@ -334,11 +352,20 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 Intro.setScrollOffset(offset);
                 float absPos = position + positionOffset;
                 float planeAlpha = Math.max(0f, Math.min(1f, 1f - absPos));
+                if (absPos > 0.02f && razgramIntroAnimator != null && razgramIntroAnimator.isRunning()) {
+                    razgramIntroAnimator.end();
+                }
                 if (razgramPlaneView != null) {
                     razgramPlaneView.setAlpha(planeAlpha);
                     float s = 0.86f + 0.14f * planeAlpha;
                     razgramPlaneView.setScaleX(s);
                     razgramPlaneView.setScaleY(s);
+                }
+                if (razgramCircleView != null) {
+                    razgramCircleView.setAlpha(planeAlpha);
+                    float s = 0.86f + 0.14f * planeAlpha;
+                    razgramCircleView.setScaleX(s);
+                    razgramCircleView.setScaleY(s);
                 }
                 if (glTextureView != null) {
                     glTextureView.setAlpha(1f - planeAlpha);
@@ -471,8 +498,92 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         justCreated = true;
 
         updateColors(false);
+        startRazGramIntroAnimation();
 
         return fragmentView;
+    }
+
+    private void startRazGramIntroAnimation() {
+        if (razgramIntroDone || razgramPlaneView == null || razgramCircleView == null) {
+            return;
+        }
+        razgramIntroDone = true;
+
+        // Initially hide text/controls so they appear smoothly after the plane fixes the circle
+        if (viewPager != null) viewPager.setAlpha(0f);
+        if (bottomPages != null) bottomPages.setAlpha(0f);
+        if (startMessagingButton != null) {
+            startMessagingButton.setAlpha(0f);
+            startMessagingButton.setTranslationY(dp(18));
+        }
+        if (switchLanguageTextView != null) switchLanguageTextView.setAlpha(0f);
+
+        razgramIntroAnimator = ValueAnimator.ofFloat(0f, 1f);
+        razgramIntroAnimator.setDuration(1450);
+        razgramIntroAnimator.setStartDelay(120);
+        final float startX = dp(220);
+        final float startY = -dp(65);
+        final float ctrlX = dp(85);
+        final float ctrlY = -dp(120);
+        final float crookedX = -dp(18);
+        final float crookedY = dp(12);
+        final float crookedRot = -14f;
+        final android.view.animation.OvershootInterpolator overshoot = new android.view.animation.OvershootInterpolator(2.2f);
+        final android.view.animation.DecelerateInterpolator decel = new android.view.animation.DecelerateInterpolator(2.0f);
+
+        razgramIntroAnimator.addUpdateListener(anim -> {
+            if (destroyed || razgramPlaneView == null || razgramCircleView == null) {
+                return;
+            }
+            float t = (float) anim.getAnimatedValue();
+
+            // Phase 1 (0.00 -> 0.58): Plane flies in along a quadratic Bezier arc from the right
+            float pf = Math.max(0f, Math.min(1f, t / 0.58f));
+            float pe = decel.getInterpolation(pf);
+            float inv = 1f - pe;
+            float px = inv * inv * startX + 2f * inv * pe * ctrlX;
+            float py = inv * inv * startY + 2f * inv * pe * ctrlY;
+            razgramPlaneView.setTranslationX(px);
+            razgramPlaneView.setTranslationY(py);
+            razgramPlaneView.setRotation(-22f * inv);
+            float pScale = 0.72f + 0.28f * pe;
+            razgramPlaneView.setScaleX(pScale);
+            razgramPlaneView.setScaleY(pScale);
+            razgramPlaneView.setAlpha(Math.min(1f, pf * 2.5f));
+
+            // Phase 2 (0.48 -> 0.84): Plane nudges the crooked circle until it snaps straight & centered
+            float cf = Math.max(0f, Math.min(1f, (t - 0.48f) / 0.36f));
+            float ce = overshoot.getInterpolation(cf);
+            razgramCircleView.setTranslationX(crookedX * (1f - ce));
+            razgramCircleView.setTranslationY(crookedY * (1f - ce));
+            razgramCircleView.setRotation(crookedRot * (1f - ce));
+            float cScale = 0.90f + 0.10f * ce;
+            razgramCircleView.setScaleX(cScale);
+            razgramCircleView.setScaleY(cScale);
+
+            // Subtle playful nudge on the plane at moment of settling
+            if (t >= 0.58f && t <= 0.84f) {
+                float nf = (t - 0.58f) / 0.26f;
+                float bounce = (float) Math.sin(nf * Math.PI) * 0.06f;
+                razgramPlaneView.setScaleX(1f + bounce);
+                razgramPlaneView.setScaleY(1f + bounce);
+            } else if (t > 0.84f) {
+                razgramPlaneView.setScaleX(1f);
+                razgramPlaneView.setScaleY(1f);
+            }
+
+            // Phase 3 (0.64 -> 1.00): Title, tagline, dots, and buttons fade in smoothly
+            float uf = Math.max(0f, Math.min(1f, (t - 0.64f) / 0.36f));
+            float ue = decel.getInterpolation(uf);
+            if (viewPager != null) viewPager.setAlpha(ue);
+            if (bottomPages != null) bottomPages.setAlpha(ue);
+            if (startMessagingButton != null) {
+                startMessagingButton.setAlpha(ue);
+                startMessagingButton.setTranslationY(dp(18) * (1f - ue));
+            }
+            if (switchLanguageTextView != null) switchLanguageTextView.setAlpha(ue);
+        });
+        razgramIntroAnimator.start();
     }
 
     @SuppressLint("SourceLockedOrientationActivity")
@@ -507,6 +618,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
         destroyed = true;
+        if (razgramIntroAnimator != null) {
+            razgramIntroAnimator.cancel();
+            razgramIntroAnimator = null;
+        }
         AndroidUtilities.cancelRunOnUIThread(reloadGlTexturesRunnable);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.suggestedLangpack);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.configLoaded);

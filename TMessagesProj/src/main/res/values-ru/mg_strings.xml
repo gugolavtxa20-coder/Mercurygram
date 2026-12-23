@@ -305,4 +305,80 @@
     <string name="MercurygramVaultTextOnly">В зашифрованное хранилище можно отправлять только текст.</string>
     <string name="MercurygramVaultTooLong">Слишком длинно, чтобы изменить как одну заметку.</string>
     <string name="MercurygramVaultSearching">Поиск хранилища…</string>
+
+    <!-- RazGram UI & Settings strings -->
+    <!-- Brand & Hero -->
+    <string name="RazGramTitle">RazGram</string>
+    <string name="RazGramSettingsSubtitle">Темы, папки, визуальные фишки и приватность</string>
+    <string name="RazGramHeroTagline">Кастомный клиент с характером кореллы</string>
+    <string name="RazGramHeroBuildTag">Сборка %1$s</string>
+
+    <!-- Sections (AyuGram style) -->
+    <string name="RazGramSectionAppearance">Внешний вид и темы</string>
+    <string name="RazGramSectionChatsFolders">Чаты и папки</string>
+    <string name="RazGramSectionLocalPremium">Локальный Premium / визуал</string>
+    <string name="RazGramSectionGiftsEffects">Подарки и эффекты</string>
+    <string name="RazGramSectionMedia">Медиа и камера</string>
+    <string name="RazGramSectionPrivacy">Приватность и безопасность</string>
+    <string name="RazGramSectionSystem">Аккаунты, push и обновления</string>
+    <string name="RazGramSectionAbout">О RazGram</string>
+
+    <!-- Section 1: Appearance & themes -->
+    <string name="RazGramAccentEnabled">Акцентная палитра RazGram</string>
+    <string name="RazGramAccentEnabledSub">Тёплые песочные, жёлтые и оранжевые акценты в экранах RazGram и приветствии</string>
+    <string name="RazGramAccentPreset">Цвет акцента</string>
+    <string name="RazGramAccentPresetOrange">Оранжевый корелла</string>
+    <string name="RazGramAccentPresetYellow">Солнечный жёлтый</string>
+    <string name="RazGramAccentPresetSand">Тёплый песок</string>
+    <string name="RazGramAccentPresetBlue">Классический синий</string>
+    <string name="RazGramPixelAvatarStyle">Логотип и аватарки самолёта</string>
+    <string name="RazGramPixelAvatarStyleSub">Использовать пиксельный самолёт RazGram в приветствии, заголовках и заглушках</string>
+    <string name="RazGramUseSystemFontSub">Заменить встроенный шрифт Roboto на системный шрифт устройства</string>
+    <string name="RazGramEmojiPackSub">Системные эмодзи или импортированный пользовательский набор</string>
+    <string name="RazGramThemePicker">Темы приложения</string>
+    <string name="RazGramThemePickerSub">Стандартное переключение день/ночь и выбор цветовых тем</string>
+
+    <!-- Section 2: Chats & folders -->
+    <string name="RazGramDefaultFolderSub">Папка, которая открывается автоматически при запуске RazGram</string>
+    <string name="RazGramHideAllTabSub">Скрыть вкладку «Все чаты»; долгое нажатие на заголовок вернёт её</string>
+    <string name="RazGramHideChatKeyboardSub">Автоматически скрывать клавиатуру при прокрутке сообщений</string>
+    <string name="RazGramMessageDetailsSub">Пункт «Подробности сообщения» (ID, дата, файл, экспорт JSON) в меню</string>
+    <string name="RazGramShowCharCounterSub">Показывать число символов при вводе длинных сообщений</string>
+    <string name="RazGramDeleteForAllSub">Сразу отмечать «Удалить у всех» в диалоге удаления сообщений</string>
+    <string name="RazGramSavedHistorySub">Локально сохранять удалённые и изменённые сообщения (кроме секретных)</string>
+    <string name="RazGramClearSavedHistorySub">Безвозвратно удалить всю локальную историю изменений</string>
+    <string name="RazGramHideStoriesSub">Скрыть панель историй над списком чатов</string>
+
+    <!-- Section 3: Local Premium / visuals -->
+    <string name="RazGramLocalPremiumBadge">Локальный бейдж Premium</string>
+    <string name="RazGramLocalPremiumBadgeSub">Декоративная звезда RazGram Premium в профиле и карточке (только на устройстве)</string>
+    <string name="RazGramLocalProfileAccent">Акцентное оформление профиля</string>
+    <string name="RazGramLocalProfileAccentSub">Тёплые акценты RazGram для шапки профиля и настроек</string>
+    <string name="RazGramHidePremiumPromoSub">Скрывать рекламные баннеры и разделы подписки в чатах и настройках</string>
+    <string name="RazGramLocalPremiumNote">Локальные визуальные опции работают только на вашем устройстве и не обходят серверные ограничения.</string>
+
+    <!-- Section 4: Gifts & effects -->
+    <string name="RazGramGiftsEnhancedView">Улучшенное отображение подарков</string>
+    <string name="RazGramGiftsEnhancedViewSub">Тёплая рамка RazGram и улучшенный контраст для карточек подарков</string>
+    <string name="RazGramGiftsParticlesEffect">Эффект сияния и декора</string>
+    <string name="RazGramGiftsParticlesEffectSub">Декоративное свечение и искры в превью подарков и шапке RazGram</string>
+
+    <!-- Media sub descriptions -->
+    <string name="RazGramRearRoundVideosSub">Начинать запись видеосообщений (кружков) с основной камеры</string>
+    <string name="RazGramInAppCameraSub">Показывать живой предпросмотр камеры в панели вложений</string>
+    <string name="RazGramHideCameraTileSub">Скрыть плитку камеры, когда встроенная камера выключена</string>
+    <string name="RazGramDisableLivePhotosSub">Отправлять Motion Photo как обычное фото по умолчанию</string>
+    <string name="RazGramDisableProximitySub">Не гасить экран у лица во время звонков и голосовых</string>
+
+    <!-- About -->
+    <string name="RazGramAboutVersion">Версия</string>
+    <string name="RazGramAboutBuildTag">Тег сборки (MG_BUILD_TAG)</string>
+    <string name="RazGramAboutPackage">Идентификатор пакета</string>
+    <string name="RazGramAboutBasedOn">Основа: Mercurygram</string>
+    <string name="RazGramAboutBasedOnValue">Сохранены Папки, Vault, Tor и приватность</string>
+    <string name="RazGramAboutSource">Репозиторий исходного кода</string>
+    <string name="RazGramAboutFooter">RazGram — кастомный клиент для Android в тёплой палитре кореллы. Сетевые ссылки, API и синхронизация полностью совместимы.</string>
+
+    <!-- Intro / Splash -->
+    <string name="RazGramIntroTagline">Самый **быстрый**, **тёплый** и **приватный**\nмессенджер.</string>
 </resources>
