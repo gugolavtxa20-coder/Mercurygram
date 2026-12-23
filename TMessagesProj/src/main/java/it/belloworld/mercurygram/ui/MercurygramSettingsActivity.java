@@ -1056,7 +1056,7 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 {"plane", LocaleController.getString(R.string.RazGramLocalGiftsAddPlane)},
                 {"corella", LocaleController.getString(R.string.RazGramLocalGiftsAddCorella)},
                 {"star", LocaleController.getString(R.string.RazGramLocalGiftsAddStar)},
-                {"gift", LocaleController.getString(R.string.RazGramLocalGiftsAddGift")}
+                {"gift", LocaleController.getString(R.string.RazGramLocalGiftsAddGift)}
         };
         AtomicReference<Dialog> dialogRef = new AtomicReference<>();
         for (String[] tpl : templates) {
