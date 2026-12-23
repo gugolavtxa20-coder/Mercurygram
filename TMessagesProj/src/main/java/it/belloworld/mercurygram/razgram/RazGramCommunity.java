@@ -110,6 +110,11 @@ public final class RazGramCommunity {
             return BADGE_DEV;
         }
 
+        // 1b) Own local RazGram Premium overrides channel/username badges so it is always visible
+        if (allowLocalSelfPro && UserObject.isUserSelf(user) && RazGramPrefs.isLocalPremiumBadge()) {
+            return BADGE_LOCAL_PRO;
+        }
+
         // 2) Bio detection (works across RazGram users without a central server)
         try {
             TLRPC.UserFull full = MessagesController.getInstance(currentAccount).getUserFull(user.id);
@@ -163,6 +168,10 @@ public final class RazGramCommunity {
             return name;
         }
         SpannableStringBuilder ssb = new SpannableStringBuilder(name);
+        if (allowLocalSelfPro && UserObject.isUserSelf(user)
+                && RazGramPrefs.isLocalGiftsEnabled() && RazGramPrefs.getTotalLocalGiftCount() > 0) {
+            ssb.append(" ✦");
+        }
         ssb.append("  ");
         int start = ssb.length();
         ssb.append(label);
@@ -183,7 +192,7 @@ public final class RazGramCommunity {
             case BADGE_USER_NAME:
                 return "RG User";
             case BADGE_LOCAL_PRO:
-                return "PRO";
+                return "RazGram PRO";
             default:
                 return null;
         }

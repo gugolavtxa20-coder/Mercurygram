@@ -505,32 +505,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             }
             return;
         }
-        if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f) {
-            // Even without server gifts, render saved local RazGram gifts around own avatar
-            if (dialogId == org.telegram.messenger.UserConfig.getInstance(currentAccount).getClientUserId()
-                    && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGiftsEnabled()
-                    && expandProgress < 1.0f && collapseProgress > 0f && avatarContainer != null) {
-                java.util.ArrayList<it.belloworld.mercurygram.razgram.RazGramPrefs.LocalGift> localGifts =
-                        it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGifts();
-                if (!localGifts.isEmpty()) {
-                    float rx = avatarContainer.getX() + avatarContainer.getWidth() * avatarContainer.getScaleX() * 0.5f;
-                    float ry = avatarContainer.getY() + avatarContainer.getHeight() * avatarContainer.getScaleY() * 0.5f;
-                    float rad = Math.max(dp(48), avatarContainer.getWidth() * avatarContainer.getScaleX() * 0.72f);
-                    int n = Math.min(localGifts.size(), 6);
-                    int gsz = dp(24);
-                    for (int i = 0; i < n; i++) {
-                        double ang = -Math.PI * 0.75 + (Math.PI * 1.5 * i / Math.max(1, n - 1));
-                        if (n == 1) ang = -Math.PI * 0.25;
-                        int cx = (int) (rx + Math.cos(ang) * rad);
-                        int cy = (int) (ry + Math.sin(ang) * rad * 0.80f);
-                        android.graphics.drawable.Drawable d = getContext().getResources().getDrawable(localGifts.get(i).iconRes()).mutate();
-                        d.setBounds(cx - gsz / 2, cy - gsz / 2, cx + gsz / 2, cy + gsz / 2);
-                        d.draw(canvas);
-                    }
-                }
-            }
-            return;
-        }
+        if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f) return;
 
         final float realX = avatarContainer.getX();
         final float realY = avatarContainer.getY();

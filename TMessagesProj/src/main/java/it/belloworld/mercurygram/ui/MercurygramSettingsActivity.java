@@ -278,8 +278,8 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 .setChecked(RazGramPrefs.isGiftsParticlesEffect()));
         items.add(UItem.asButton(ID_RG_GIFTS_SHOWCASE,
                 R.drawable.menu_gift,
-                LocaleController.getString(R.string.RazGramGiftsShowcase),
-                ""));
+                LocaleController.getString(R.string.RazGramShopTitle),
+                "★ " + RazGramPrefs.getLocalStarsCount()));
         items.add(UItem.asButtonCheck(ID_RG_LOCAL_GIFTS_ENABLED,
                         LocaleController.getString(R.string.RazGramLocalGiftsEnabled),
                         LocaleController.getString(R.string.RazGramLocalGiftsEnabledSub))
@@ -683,7 +683,7 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 refreshList();
                 break;
             case ID_RG_GIFTS_SHOWCASE:
-                showGiftsShowcaseDialog();
+                presentFragment(new RazGramShopActivity());
                 break;
             case ID_RG_OPEN_THEMES:
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));

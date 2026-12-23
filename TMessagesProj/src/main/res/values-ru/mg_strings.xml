@@ -434,4 +434,30 @@
     <string name="RazGramProxyToggleSub">Переключает настроенный прокси Telegram</string>
     <string name="RazGramProxyOpenSettings">Настройки прокси Telegram</string>
     <string name="RazGramProxyAbout">Открывает стандартные настройки прокси MTProto/SOCKS5. Существующая конфигурация сети не ломается.</string>
+
+    <!-- Local RazGram Shop -->
+    <string name="RazGramShopTitle">Магазин RazGram</string>
+    <string name="RazGramShopSub">Локальный каталог подарков и Premium (только на устройстве)</string>
+    <string name="RazGramShopTopUp">Пополнить</string>
+    <string name="RazGramShopTopUpTitle">Пополнить локальные звёзды</string>
+    <string name="RazGramShopTabAll">Все</string>
+    <string name="RazGramShopTabGifts">Подарки</string>
+    <string name="RazGramShopTabPremium">Premium</string>
+    <string name="RazGramShopBuyFor">Купить ★ %1$d</string>
+    <string name="RazGramShopOwned">Куплено</string>
+    <string name="RazGramShopGiftBtn">Подарить</string>
+    <string name="RazGramShopNotEnough">Недостаточно локальных звёзд</string>
+    <string name="RazGramShopBoughtToast">Куплено локально: %1$s</string>
+    <string name="RazGramShopGiftSentTitle">Подарок отправлен</string>
+    <string name="RazGramShopGiftSentDesc">Вы отправили подарок «%1$s». Видно только вам локально — на сервер ничего не отправляется.</string>
+    <string name="RazGramShopItemPremium">Локальный Premium</string>
+    <string name="RazGramShopItemProGold">Золотой PRO</string>
+    <string name="RazGramShopItemPlane">Пиксельный самолёт</string>
+    <string name="RazGramShopItemCorella">Корелла</string>
+    <string name="RazGramShopItemStar">Звезда RazGram</string>
+    <string name="RazGramShopItemGift">Подарок RazGram</string>
+    <string name="RazGramShopItemCrest">Тёплый герб</string>
+    <string name="RazGramShopItemCrown">Королевская корона</string>
+    <string name="RazGramProfileGiftsTitle">Подарки RazGram</string>
+    <string name="RazGramProfileGiftsOpenShop">Магазин</string>
 </resources>

@@ -434,4 +434,30 @@
     <string name="RazGramProxyToggleSub">Toggle your configured Telegram proxy on or off</string>
     <string name="RazGramProxyOpenSettings">Telegram proxy settings</string>
     <string name="RazGramProxyAbout">Opens standard MTProto/SOCKS5 proxy settings. Existing network configuration is preserved.</string>
+
+    <!-- Local RazGram Shop -->
+    <string name="RazGramShopTitle">RazGram Shop</string>
+    <string name="RazGramShopSub">Local catalog of gifts &amp; Premium (client-side only)</string>
+    <string name="RazGramShopTopUp">Top up</string>
+    <string name="RazGramShopTopUpTitle">Top up local stars</string>
+    <string name="RazGramShopTabAll">All</string>
+    <string name="RazGramShopTabGifts">Gifts</string>
+    <string name="RazGramShopTabPremium">Premium</string>
+    <string name="RazGramShopBuyFor">Buy ★ %1$d</string>
+    <string name="RazGramShopOwned">Owned</string>
+    <string name="RazGramShopGiftBtn">Send gift</string>
+    <string name="RazGramShopNotEnough">Not enough local stars</string>
+    <string name="RazGramShopBoughtToast">Purchased locally: %1$s</string>
+    <string name="RazGramShopGiftSentTitle">Gift sent (local)</string>
+    <string name="RazGramShopGiftSentDesc">You sent the local gift \"%1$s\". Visible only on your device — nothing is sent to the server.</string>
+    <string name="RazGramShopItemPremium">RazGram Premium</string>
+    <string name="RazGramShopItemProGold">Gold PRO Crest</string>
+    <string name="RazGramShopItemPlane">Pixel Plane</string>
+    <string name="RazGramShopItemCorella">Corella</string>
+    <string name="RazGramShopItemStar">RazGram Star</string>
+    <string name="RazGramShopItemGift">RazGram Gift</string>
+    <string name="RazGramShopItemCrest">Warm Crest</string>
+    <string name="RazGramShopItemCrown">Royal Crown</string>
+    <string name="RazGramProfileGiftsTitle">RazGram Gifts</string>
+    <string name="RazGramProfileGiftsOpenShop">Open Shop</string>
 </resources>

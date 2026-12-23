@@ -89,9 +89,69 @@ public final class RazGramPrefs {
         public int iconRes() {
             if ("corella".equals(type)) return R.drawable.razgram_avatar;
             if ("star".equals(type)) return R.drawable.settings_stars;
-            if ("gift".equals(type)) return R.drawable.menu_gift;
+            if ("premium".equals(type) || "pro_gold".equals(type)) return R.drawable.settings_premium;
+            if ("crown".equals(type) || "rocket".equals(type) || "gift".equals(type) || "crest".equals(type)) return R.drawable.menu_gift;
             return R.drawable.razgram_logo;
         }
+    }
+
+    public static final class ShopItem {
+        public final String id;
+        public final String category; // "gift" or "premium"
+        public final int titleRes;
+        public final int price;
+        public final int iconRes;
+        public final int lottieRes;
+
+        public ShopItem(String id, String category, int titleRes, int price, int iconRes, int lottieRes) {
+            this.id = id;
+            this.category = category;
+            this.titleRes = titleRes;
+            this.price = price;
+            this.iconRes = iconRes;
+            this.lottieRes = lottieRes;
+        }
+    }
+
+    public static ArrayList<ShopItem> getShopCatalog() {
+        ArrayList<ShopItem> items = new ArrayList<>();
+        items.add(new ShopItem("premium", "premium", R.string.RazGramShopItemPremium, 500, R.drawable.settings_premium, R.raw.star_premium_2));
+        items.add(new ShopItem("pro_gold", "premium", R.string.RazGramShopItemProGold, 1500, R.drawable.settings_premium, R.raw.premium_gift));
+        items.add(new ShopItem("plane", "gift", R.string.RazGramShopItemPlane, 100, R.drawable.razgram_logo, R.raw.gift));
+        items.add(new ShopItem("corella", "gift", R.string.RazGramShopItemCorella, 250, R.drawable.razgram_avatar, R.raw.gift));
+        items.add(new ShopItem("star", "gift", R.string.RazGramShopItemStar, 350, R.drawable.settings_stars, R.raw.emoji_stars));
+        items.add(new ShopItem("gift", "gift", R.string.RazGramShopItemGift, 500, R.drawable.menu_gift, R.raw.gift));
+        items.add(new ShopItem("crest", "gift", R.string.RazGramShopItemCrest, 1200, R.drawable.razgram_avatar, R.raw.stars_send));
+        items.add(new ShopItem("crown", "gift", R.string.RazGramShopItemCrown, 5000, R.drawable.menu_gift, R.raw.gift_upgrade));
+        return items;
+    }
+
+    public static boolean isShopItemOwned(String id) {
+        if ("premium".equals(id)) {
+            return isLocalPremiumBadge();
+        }
+        for (LocalGift g : getLocalGifts()) {
+            if (g.type.equals(id)) return true;
+        }
+        return false;
+    }
+
+    public static boolean buyShopItem(ShopItem item, String localizedTitle) {
+        if (item == null) return false;
+        long balance = getLocalStarsCount();
+        if (balance < item.price) {
+            return false;
+        }
+        setLocalStarsCount(balance - item.price);
+        setLocalStarsEnabled(true);
+        if ("premium".equals(item.id) || "pro_gold".equals(item.id)) {
+            setLocalPremiumBadge(true);
+            setLocalProfileAccent(true);
+            setLocalAvatarGlow(true);
+        }
+        addLocalGift(item.id, localizedTitle);
+        setLocalGiftsEnabled(true);
+        return true;
     }
 
     private RazGramPrefs() {

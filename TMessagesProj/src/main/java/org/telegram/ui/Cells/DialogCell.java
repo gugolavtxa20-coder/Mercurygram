@@ -2306,6 +2306,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             }
                             nameString = getString(R.string.SavedMessages);
                         }
+                        if (it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge()) {
+                            nameString = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
+                                    nameString, currentAccount, user, true);
+                        }
                     } else if (isTopic) {
                         if (topicIconInName == null) {
                             topicIconInName = new Drawable[1];
@@ -2314,7 +2318,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         nameString = showTopicIconInName ? ForumUtilities.getTopicSpannedName(forumTopic, Theme.dialogs_namePaint[paintIndex], topicIconInName, false) : AndroidUtilities.escape(forumTopic.title);
                     } else {
                         nameString = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
-                                AndroidUtilities.escape(UserObject.getUserName(user)), currentAccount, user, false);
+                                AndroidUtilities.escape(UserObject.getUserName(user)), currentAccount, user, true);
                     }
                 }
                 if (nameString != null && nameString.length() == 0) {
