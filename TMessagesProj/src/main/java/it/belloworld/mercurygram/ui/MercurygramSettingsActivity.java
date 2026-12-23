@@ -109,6 +109,10 @@ public class MercurygramSettingsActivity extends UniversalFragment {
     private static final int ID_RG_ABOUT_SOURCE = 109;
     private static final int ID_RG_ABOUT_VERSION = 110;
     private static final int ID_RG_ABOUT_PACKAGE = 111;
+    private static final int ID_RG_ABOUT_CHANNEL = 112;
+    private static final int ID_RG_ABOUT_CHAT = 113;
+    private static final int ID_RG_ABOUT_WEBSITE = 114;
+    private static final int ID_RG_ABOUT_ASK = 115;
 
     private static final String REPO_URL = "https://github.com/gugolavtxa20-coder/Mercurygram";
 
@@ -397,6 +401,22 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 R.drawable.msg_settings,
                 LocaleController.getString(R.string.RazGramAboutPackage),
                 ApplicationLoader.getApplicationId()));
+        items.add(UItem.asButton(ID_RG_ABOUT_CHANNEL,
+                R.drawable.msg_link,
+                LocaleController.getString(R.string.RazGramChannel),
+                "@RazGram1"));
+        items.add(UItem.asButton(ID_RG_ABOUT_CHAT,
+                R.drawable.msg_link,
+                LocaleController.getString(R.string.RazGramChat),
+                "@RazGram2"));
+        items.add(UItem.asButton(ID_RG_ABOUT_WEBSITE,
+                R.drawable.msg_info,
+                LocaleController.getString(R.string.RazGramWebsite),
+                "GitHub Pages"));
+        items.add(UItem.asButton(ID_RG_ABOUT_ASK,
+                R.drawable.msg_info,
+                LocaleController.getString(R.string.RazGramAskQuestionTitle),
+                "@bardz / @sliserkopi"));
         items.add(UItem.asButton(ID_RG_ABOUT_SOURCE,
                 R.drawable.msg_link,
                 LocaleController.getString(R.string.RazGramAboutSource),
@@ -555,6 +575,35 @@ public class MercurygramSettingsActivity extends UniversalFragment {
             case ID_RG_GIFTS_PARTICLES:
                 RazGramPrefs.setGiftsParticlesEffect(!RazGramPrefs.isGiftsParticlesEffect());
                 refreshList();
+                break;
+            case ID_RG_ABOUT_CHANNEL:
+                if (getParentActivity() != null) {
+                    Browser.openUrl(getParentActivity(), RazGramPrefs.URL_CHANNEL);
+                }
+                break;
+            case ID_RG_ABOUT_CHAT:
+                if (getParentActivity() != null) {
+                    Browser.openUrl(getParentActivity(), RazGramPrefs.URL_CHAT);
+                }
+                break;
+            case ID_RG_ABOUT_WEBSITE:
+                if (getParentActivity() != null) {
+                    Browser.openUrl(getParentActivity(), RazGramPrefs.URL_SITE);
+                }
+                break;
+            case ID_RG_ABOUT_ASK:
+                if (getParentActivity() != null) {
+                    showDialog(new AlertDialog.Builder(getParentActivity())
+                            .setTitle(LocaleController.getString(R.string.RazGramAskQuestionTitle))
+                            .setMessage(LocaleController.getString(R.string.RazGramAskQuestionMessage))
+                            .setPositiveButton(LocaleController.getString(R.string.RazGramAskBardz), (d, w) ->
+                                    Browser.openUrl(getParentActivity(), RazGramPrefs.URL_CREATOR_BARDZ))
+                            .setNeutralButton(LocaleController.getString(R.string.RazGramAskSliserkopi), (d, w) ->
+                                    Browser.openUrl(getParentActivity(), RazGramPrefs.URL_CREATOR_SLISERKOPI))
+                            .setNegativeButton(LocaleController.getString(R.string.RazGramOpenChat), (d, w) ->
+                                    Browser.openUrl(getParentActivity(), RazGramPrefs.URL_CHAT))
+                            .create());
+                }
                 break;
             case ID_RG_ABOUT_SOURCE:
                 if (getParentActivity() != null) {

@@ -30,6 +30,16 @@ public final class RazGramPrefs {
     public static final int PRESET_SAND = 2;
     public static final int PRESET_BLUE = 3;
 
+    // Official RazGram resources (website on GitHub Pages + channel/chat/creators)
+    public static final String URL_SITE = "https://gugolavtxa20-coder.github.io/Mercurygram/";
+    public static final String URL_FEATURES = "https://gugolavtxa20-coder.github.io/Mercurygram/features.html";
+    public static final String URL_FAQ = "https://gugolavtxa20-coder.github.io/Mercurygram/faq.html";
+    public static final String URL_PRIVACY = "https://gugolavtxa20-coder.github.io/Mercurygram/privacy.html";
+    public static final String URL_CHANNEL = "https://t.me/RazGram1";
+    public static final String URL_CHAT = "https://t.me/RazGram2";
+    public static final String URL_CREATOR_BARDZ = "https://t.me/bardz";
+    public static final String URL_CREATOR_SLISERKOPI = "https://t.me/sliserkopi";
+
     private static final String KEY_ACCENT_ENABLED = "rg_accent_enabled";
     private static final String KEY_ACCENT_PRESET = "rg_accent_preset";
     private static final String KEY_PIXEL_AVATAR = "rg_pixel_avatar_style";

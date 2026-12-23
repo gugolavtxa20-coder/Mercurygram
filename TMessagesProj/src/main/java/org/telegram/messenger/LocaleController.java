@@ -425,7 +425,8 @@ public class LocaleController {
     // override never wins on non-English locales.
     private static final Set<String> MG_LOCAL_ONLY_KEYS = new HashSet<>(Arrays.asList(
             "AppName", "AppNameBeta", "TelegramVersion", "Page1Title", "Page1Message",
-            "RazGramTitle", "RazGramIntroTagline", "RazGramHeroBuildTag"));
+            "RazGramTitle", "RazGramIntroTagline", "RazGramHeroBuildTag",
+            "TelegramFaqUrl", "TelegramFeaturesUrl", "PrivacyPolicyUrl"));
     private String languageOverride;
     private boolean changingConfiguration = false;
     private boolean reloadLastFile;

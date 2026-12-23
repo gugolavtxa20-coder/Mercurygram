@@ -381,4 +381,14 @@
 
     <!-- Intro / Splash -->
     <string name="RazGramIntroTagline">The **fast**, **warm** and **private**\nmessaging app.</string>
+
+    <!-- Community & Support Links -->
+    <string name="RazGramChannel">RazGram Channel</string>
+    <string name="RazGramChat">RazGram Chat / Discussion</string>
+    <string name="RazGramWebsite">RazGram Website</string>
+    <string name="RazGramAskQuestionTitle">Ask a question</string>
+    <string name="RazGramAskQuestionMessage">Ask the RazGram creators &amp; volunteers:\n@bardz and @sliserkopi\n\nOr join the discussion chat @RazGram2.</string>
+    <string name="RazGramAskBardz">@bardz</string>
+    <string name="RazGramAskSliserkopi">@sliserkopi</string>
+    <string name="RazGramOpenChat">Chat @RazGram2</string>
 </resources>

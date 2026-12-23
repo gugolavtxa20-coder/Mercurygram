@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вопросы о RazGram (FAQ)</title>
+  <meta name="description" content="Часто задаваемые вопросы о RazGram: установка, обновления, функции, приватность и контакты создателей.">
+  <link rel="icon" type="image/png" href="assets/razgram_icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-badge"><img src="assets/razgram_icon.png" alt="RazGram"></span>
+        <span>RazGram</span>
+      </a>
+      <button class="menu-btn" aria-label="Меню">☰</button>
+      <nav class="nav-links">
+        <a href="index.html">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="faq.html" class="active">FAQ</a>
+        <a href="privacy.html">Приватность</a>
+        <a href="https://t.me/RazGram1" target="_blank" rel="noopener">Канал</a>
+        <a href="https://t.me/RazGram2" target="_blank" rel="noopener">Чат</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-hero">
+      <div class="pill">? Справка</div>
+      <h1>Вопросы о RazGram</h1>
+      <p class="lead">Короткие ответы на самые частые вопросы о приложении.</p>
+    </section>
+
+    <section class="section">
+      <div class="faq-list">
+        <div class="faq-item open">
+          <button class="faq-q" type="button">Можно ли установить RazGram рядом с Telegram и Mercurygram? <span class="arrow">+</span></button>
+          <div class="faq-a" style="max-height: 220px;"><div class="faq-a-inner">Да. У RazGram отдельный идентификатор пакета (<code>com.razgram.messenger</code> / <code>.beta</code> для отладочной сборки), поэтому приложение ставится параллельно и не затирает другие клиенты.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">Где скачивать новые версии? <span class="arrow">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">Актуальные сборки и новости публикуются в канале <a href="https://t.me/RazGram1" target="_blank" rel="noopener">@RazGram1</a>. Сборка выполняется в GitHub Actions под архитектуру <code>arm64-v8a</code>.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">Обходит ли локальный Premium серверные ограничения? <span class="arrow">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">Нет. Серверные лимиты и статусы, видимые другим пользователям, невозможно изменить на стороне клиента. Локальный Premium в RazGram отвечает за оформление, бейдж и визуальный комфорт только на вашем устройстве.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">Сохраняются ли функции Mercurygram? <span class="arrow">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">Да. Папки по умолчанию, зашифрованное хранилище Vault, Tor, офлайн-расшифровка Whisper, альтернативный перевод, скрытые аккаунты и UnifiedPush полностью сохранены и удобно сгруппированы в настройках RazGram.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">Как сменить цвет акцента или отключить тёплую палитру? <span class="arrow">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">Откройте «Настройки → RazGram → Внешний вид и темы». Там можно переключить акцентную палитру RazGram, выбрать один из 4 цветов или перейти в стандартные темы день/ночь.</div></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button">Куда задать вопрос или сообщить об ошибке? <span class="arrow">+</span></button>
+          <div class="faq-a"><div class="faq-a-inner">Напишите создателям / волонтёрам: <a href="https://t.me/bardz" target="_blank" rel="noopener">@bardz</a> или <a href="https://t.me/sliserkopi" target="_blank" rel="noopener">@sliserkopi</a>, либо спросите в общем чате <a href="https://t.me/RazGram2" target="_blank" rel="noopener">@RazGram2</a>.</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div>© <span id="year">2026</span> RazGram</div>
+      <div class="footer-links">
+        <a href="index.html">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="privacy.html">Приватность</a>
+        <a href="https://t.me/RazGram1" target="_blank" rel="noopener">@RazGram1</a>
+        <a href="https://t.me/RazGram2" target="_blank" rel="noopener">@RazGram2</a>
+      </div>
+    </div>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RazGram — тёплый и приватный клиент для Android</title>
+  <meta name="description" content="RazGram — кастомный клиент Telegram для Android с тёплой палитрой кореллы, удобными настройками, папками, приватностью и локальными визуальными фишками.">
+  <link rel="icon" type="image/png" href="assets/razgram_icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-badge"><img src="assets/razgram_icon.png" alt="RazGram"></span>
+        <span>RazGram</span>
+      </a>
+      <button class="menu-btn" aria-label="Меню">☰</button>
+      <nav class="nav-links">
+        <a href="index.html" class="active">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="faq.html">FAQ</a>
+        <a href="privacy.html">Приватность</a>
+        <a href="https://t.me/RazGram1" target="_blank" rel="noopener">Канал</a>
+        <a href="https://t.me/RazGram2" target="_blank" rel="noopener">Чат</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="pill">✦ Кастомный клиент для Android (arm64)</div>
+        <h1>Общение в тёплом стиле <span>RazGram</span></h1>
+        <p class="lead">
+          Самый быстрый, тёплый и приватный мессенджер на базе Mercurygram.
+          Устанавливается параллельно с обычным клиентом, сохраняет папки, Vault и Tor,
+          добавляет палитру пиксельного самолёта-кореллы и удобные настройки.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="https://t.me/RazGram1" target="_blank" rel="noopener">Скачать / Канал RazGram</a>
+          <a class="btn btn-secondary" href="https://t.me/RazGram2" target="_blank" rel="noopener">Чат / Обсуждение</a>
+          <a class="btn btn-secondary" href="#ask">Задать вопрос</a>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="plane-badge">
+          <img src="assets/razgram_icon.png" alt="Пиксельный самолёт RazGram">
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Почему RazGram</h2>
+      <p class="section-sub">Минимум визуального шума, максимум контроля и фирменное настроение.</p>
+      <div class="grid">
+        <article class="card">
+          <div class="card-icon">🎨</div>
+          <h3>Палитра кореллы</h3>
+          <p>Тёплые кремовые, песочные, жёлтые и оранжевые акценты, 4 пресета цвета и пиксельный самолёт в интерфейсе.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🗂️</div>
+          <h3>Чаты и папки</h3>
+          <p>Папка по умолчанию при запуске, скрытие «Всех чатов», история удалённых и изменённых сообщений, счётчик символов.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🔒</div>
+          <h3>Приватность и Vault</h3>
+          <p>Зашифрованное хранилище заметок, встроенный Tor, очистка трекинга ссылок, офлайн-перевод и расшифровка голоса.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">✨</div>
+          <h3>Визуальный Premium и подарки</h3>
+          <p>Клиентский бейдж и акценты профиля, улучшенное отображение подарков и декоративные эффекты сияния.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="ask">
+      <div class="support-box">
+        <div>
+          <h2>Задать вопрос</h2>
+          <p>
+            Спросить у создателей и волонтёров RazGram, предложить идею или сообщить о баге:
+            <a href="https://t.me/bardz" target="_blank" rel="noopener"><strong>@bardz</strong></a> и
+            <a href="https://t.me/sliserkopi" target="_blank" rel="noopener"><strong>@sliserkopi</strong></a>.
+            Также заходите в общий чат <a href="https://t.me/RazGram2" target="_blank" rel="noopener"><strong>@RazGram2</strong></a>.
+          </p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="https://t.me/bardz" target="_blank" rel="noopener">Написать @bardz</a>
+          <a class="btn btn-secondary" href="https://t.me/sliserkopi" target="_blank" rel="noopener">Написать @sliserkopi</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div>© <span id="year">2026</span> RazGram. Создан на базе Mercurygram.</div>
+      <div class="footer-links">
+        <a href="features.html">Возможности</a>
+        <a href="faq.html">FAQ</a>
+        <a href="privacy.html">Приватность</a>
+        <a href="https://t.me/RazGram1" target="_blank" rel="noopener">@RazGram1</a>
+        <a href="https://t.me/RazGram2" target="_blank" rel="noopener">@RazGram2</a>
+      </div>
+    </div>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>

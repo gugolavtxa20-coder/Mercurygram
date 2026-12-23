@@ -659,6 +659,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         checkLayout();
         checkSystemBarColors();
         handleIntent(getIntent(), false, savedInstanceState != null, false, null, true, true);
+        it.belloworld.mercurygram.razgram.RazGramSplashOverlay.showIfNeeded(this, frameLayout);
         try {
             String os1 = Build.DISPLAY;
             String os2 = Build.USER;
@@ -7170,6 +7171,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onDestroy() {
+        it.belloworld.mercurygram.razgram.RazGramSplashOverlay.cleanup();
         GramWalletStorageAuth.onActivityDestroyed(this);
         PipCoordinator.getInstance().onActivityDestroy(this);
         isActive = false;

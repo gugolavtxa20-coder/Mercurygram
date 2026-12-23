@@ -840,6 +840,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.SettingsHelp)));
+        items.add(SettingCell.Factory.of(26,
+                it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_CHEEK_ORANGE,
+                it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_SUNNY_GOLD,
+                R.drawable.settings_ask,
+                getString(R.string.RazGramChannel),
+                "@RazGram1"));
+        items.add(SettingCell.Factory.of(27,
+                it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_SUNNY_GOLD,
+                it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_CHEEK_ORANGE,
+                R.drawable.settings_chat,
+                getString(R.string.RazGramChat),
+                "@RazGram2"));
         items.add(SettingCell.Factory.of(17, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_ask, getString(R.string.AskAQuestion)));
         items.add(SettingCell.Factory.of(18, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_faq, getString(R.string.TelegramFAQ)));
         items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
@@ -962,14 +974,29 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 GiftRecipientSheet.open(BirthdayController.getInstance(UserConfig.selectedAccount).getState());
                 break;
 
+            case 26:
+                Browser.openUrl(getParentActivity(), it.belloworld.mercurygram.razgram.RazGramPrefs.URL_CHANNEL);
+                break;
+            case 27:
+                Browser.openUrl(getParentActivity(), it.belloworld.mercurygram.razgram.RazGramPrefs.URL_CHAT);
+                break;
             case 17:
-                showDialog(AlertsCreator.createSupportAlert(this, resourceProvider));
+                showDialog(new AlertDialog.Builder(getParentActivity(), resourceProvider)
+                        .setTitle(getString(R.string.RazGramAskQuestionTitle))
+                        .setMessage(getString(R.string.RazGramAskQuestionMessage))
+                        .setPositiveButton(getString(R.string.RazGramAskBardz), (d, w) ->
+                                Browser.openUrl(getParentActivity(), it.belloworld.mercurygram.razgram.RazGramPrefs.URL_CREATOR_BARDZ))
+                        .setNeutralButton(getString(R.string.RazGramAskSliserkopi), (d, w) ->
+                                Browser.openUrl(getParentActivity(), it.belloworld.mercurygram.razgram.RazGramPrefs.URL_CREATOR_SLISERKOPI))
+                        .setNegativeButton(getString(R.string.RazGramOpenChat), (d, w) ->
+                                Browser.openUrl(getParentActivity(), it.belloworld.mercurygram.razgram.RazGramPrefs.URL_CHAT))
+                        .create());
                 break;
             case 18:
-                Browser.openUrl(getParentActivity(), LocaleController.getString(R.string.TelegramFaqUrl));
+                Browser.openUrl(getParentActivity(), it.belloworld.mercurygram.razgram.RazGramPrefs.URL_FAQ);
                 break;
             case 19:
-                Browser.openUrl(getParentActivity(), LocaleController.getString(R.string.PrivacyPolicyUrl));
+                Browser.openUrl(getParentActivity(), it.belloworld.mercurygram.razgram.RazGramPrefs.URL_PRIVACY);
                 break;
 
             case 20:
@@ -985,7 +1012,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 if (MessagesController.getInstance(currentAccount).isFrozen()) {
                     AccountFrozenAlert.show(currentAccount);
                 } else {
-                    Browser.openUrl(getContext(), LocaleController.getString(R.string.TelegramFeaturesUrl));
+                    Browser.openUrl(getContext(), it.belloworld.mercurygram.razgram.RazGramPrefs.URL_FEATURES);
                 }
                 break;
             }
