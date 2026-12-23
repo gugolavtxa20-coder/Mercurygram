@@ -12536,6 +12536,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarImage.setAnimateFromImageReceiver(fromAvatarImage.getImageReceiver());
             }
             {
+                if (UserObject.isUserSelf(user)) {
+                    it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(user);
+                }
                 CharSequence rgName = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(newString, currentAccount, user, true);
                 nameTextView.setText(rgName);
                 if (simpleActionBar != null) {

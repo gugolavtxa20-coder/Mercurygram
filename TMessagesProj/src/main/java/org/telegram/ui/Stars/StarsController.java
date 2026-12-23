@@ -262,6 +262,12 @@ public class StarsController {
                 }
             }));
         }
+        if (!ton && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalStarsEnabled()) {
+            TL_stars.StarsAmount localAmount = new TL_stars.TL_starsAmount();
+            localAmount.amount = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalStarsCount();
+            localAmount.nanos = 0;
+            return localAmount;
+        }
         if (withMinus && minus > 0) {
             AmountUtils.Amount b = AmountUtils.Amount.ofSafe(balance);
             return AmountUtils.Amount.fromDecimal(Math.max(0, b.asDecimal() - minus), b.currency).toTl();
@@ -304,6 +310,9 @@ public class StarsController {
     }
 
     public boolean balanceAvailable() {
+        if (!ton && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalStarsEnabled()) {
+            return true;
+        }
         return balanceLoaded;
     }
 

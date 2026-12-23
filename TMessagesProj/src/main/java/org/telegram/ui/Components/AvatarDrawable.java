@@ -74,6 +74,16 @@ public class AvatarDrawable extends Drawable {
     private boolean rotate45Background = false;
 
     public static final int AVATAR_TYPE_NORMAL = 0;
+    private static Drawable razgramBirdDrawable;
+
+    private static Drawable getRazGramBirdDrawable() {
+        if (razgramBirdDrawable == null) {
+            razgramBirdDrawable = org.telegram.messenger.ApplicationLoader.applicationContext
+                    .getResources().getDrawable(org.telegram.messenger.R.drawable.razgram_logo).mutate();
+        }
+        return razgramBirdDrawable;
+    }
+
     public static final int AVATAR_TYPE_SAVED = 1;
     public static final int AVATAR_TYPE_ARCHIVED = 2;
     public static final int AVATAR_TYPE_SHARES = 3;
@@ -692,7 +702,9 @@ public class AvatarDrawable extends Drawable {
             if (customIconDrawable != null) {
                 drawable = customIconDrawable;
             } else if (avatarType == AVATAR_TYPE_SAVED) {
-                drawable = Theme.avatarDrawables[0];
+                drawable = it.belloworld.mercurygram.razgram.RazGramPrefs.isAvatarBirdEnabled()
+                        ? getRazGramBirdDrawable()
+                        : Theme.avatarDrawables[0];
             } else if (avatarType == AVATAR_TYPE_FILTER_CONTACTS) {
                 drawable = Theme.avatarDrawables[2];
             } else if (avatarType == AVATAR_TYPE_FILTER_NON_CONTACTS) {
@@ -732,7 +744,9 @@ public class AvatarDrawable extends Drawable {
             } else if (avatarType == AVATAR_TYPE_NEW_CHATS) {
                 drawable = Theme.avatarDrawables[20];
             } else if (avatarType == AVATAR_TYPE_PREMIUM) {
-                drawable = Theme.avatarDrawables[22];
+                drawable = it.belloworld.mercurygram.razgram.RazGramPrefs.isAvatarBirdEnabled()
+                        ? getRazGramBirdDrawable()
+                        : Theme.avatarDrawables[22];
             } else if (avatarType == AVATAR_TYPE_STARS) {
                 drawable = Theme.avatarDrawables[23];
             } else if (avatarType == AVATAR_TYPE_SUGGESTION) {
@@ -741,8 +755,9 @@ public class AvatarDrawable extends Drawable {
                 drawable = Theme.avatarDrawables[9];
             }
             if (drawable != null) {
-                final int w = (int) (drawable.getIntrinsicWidth() * scaleSize);
-                final int h = (int) (drawable.getIntrinsicHeight() * scaleSize);
+                final boolean isRgBird = drawable == razgramBirdDrawable;
+                final int w = isRgBird ? Math.max(dp(12), (int) (size * 0.64f)) : (int) (drawable.getIntrinsicWidth() * scaleSize);
+                final int h = isRgBird ? w : (int) (drawable.getIntrinsicHeight() * scaleSize);
                 final int x = (size - w) / 2 + iconTx;
                 final int y = (size - h) / 2 + iconTy;
                 drawable.setBounds(x, y, x + w, y + h);

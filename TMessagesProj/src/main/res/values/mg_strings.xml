@@ -405,4 +405,33 @@
     <string name="RazGramGiftsShowcaseSub">Preview local gift card styles with warm glow and sparkles</string>
     <string name="RazGramGiftsShowcaseTitle">RazGram Gifts Showcase</string>
     <string name="RazGramGiftsShowcaseDesc">Local visual preview. Mutual custom gifts between two RazGram users require a shared bot/server (planned for a later stage).</string>
+
+    <!-- Local Stars, Gifts, Profile Style, Custom Accent, Avatar Bird, Proxy -->
+    <string name="RazGramAccentPresetCustom">Custom color (HEX)</string>
+    <string name="RazGramAccentCustomTitle">Custom accent color</string>
+    <string name="RazGramAccentCustomHint">Hex color, e.g. #F05A28</string>
+    <string name="RazGramAccentCustomInvalid">Enter a valid HEX color like #F05A28</string>
+    <string name="RazGramAvatarBird">RazGram bird on avatars</string>
+    <string name="RazGramAvatarBirdSub">Keep the standard avatar background, replace only the bird glyph with RazGram</string>
+    <string name="RazGramProfileStyle">Profile &amp; name style</string>
+    <string name="RazGramProfileStyleSub">Customize name color, replies and profile gradient locally</string>
+    <string name="RazGramLocalStarsEnabled">Local stars counter</string>
+    <string name="RazGramLocalStarsEnabledSub">Display a custom stars balance (visible only to you; purchases unchanged)</string>
+    <string name="RazGramLocalStarsCount">Stars amount</string>
+    <string name="RazGramLocalStarsDialogTitle">Local stars balance</string>
+    <string name="RazGramLocalGiftsEnabled">Local gifts (only you)</string>
+    <string name="RazGramLocalGiftsEnabledSub">Show saved RazGram gifts on your profile across restarts</string>
+    <string name="RazGramLocalGiftsManage">Manage local gifts</string>
+    <string name="RazGramLocalGiftsManageTitle">Local RazGram Gifts</string>
+    <string name="RazGramLocalGiftsAddPlane">+ Pixel Plane</string>
+    <string name="RazGramLocalGiftsAddCorella">+ Corella</string>
+    <string name="RazGramLocalGiftsAddStar">+ RazGram Star</string>
+    <string name="RazGramLocalGiftsAddGift">+ RazGram Gift</string>
+    <string name="RazGramLocalGiftsClear">Clear gifts</string>
+    <string name="RazGramLocalGiftsEmpty">No local gifts yet. Tap a gift below to add it to your profile.</string>
+    <string name="RazGramSectionProxy">Proxy &amp; VPN</string>
+    <string name="RazGramProxyToggle">Quick proxy switch</string>
+    <string name="RazGramProxyToggleSub">Toggle your configured Telegram proxy on or off</string>
+    <string name="RazGramProxyOpenSettings">Telegram proxy settings</string>
+    <string name="RazGramProxyAbout">Opens standard MTProto/SOCKS5 proxy settings. Existing network configuration is preserved.</string>
 </resources>

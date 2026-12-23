@@ -1252,7 +1252,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     buttonState.subText = null;
                 }
             } else {
-                buttonState.text = !getUserConfig().isPremium() && !isChannel ? buttonLocked : (selectedEmojiCollectible != null ? buttonCollectible : buttonUnlocked);
+                buttonState.text = !isRazGramLocalPremium() && !isChannel ? buttonLocked : (selectedEmojiCollectible != null ? buttonCollectible : buttonUnlocked);
                 buttonState.subText = null;
             }
             if (getButtonPage() == this) {
@@ -1840,6 +1840,10 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
         }
     }
 
+    private boolean isRazGramLocalPremium() {
+        return getUserConfig().isPremium() || it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge();
+    }
+
     @Override
     public boolean onBackPressed(boolean invoked) {
         if (!isChannel && hasUnsavedChanged() && getUserConfig().isPremium()) {
@@ -1882,7 +1886,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
         if (isChannel) {
             finishFragment();
         } else {
-            if (!getUserConfig().isPremium()) {
+            if (!isRazGramLocalPremium()) {
                 showDialog(new PremiumFeatureBottomSheet(PeerColorActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_NAME_COLOR, true));
                 return;
             }
@@ -1949,7 +1953,16 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
     private boolean applyingName, applyingProfile;
     private boolean applying;
     private void apply() {
-        if (applying || !isChannel && !getUserConfig().isPremium()) {
+        if (applying || !isChannel && !isRazGramLocalPremium()) {
+            return;
+        }
+
+        if (!isChannel && !getUserConfig().isPremium() && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge()) {
+            final TLRPC.User me = getUserConfig().getCurrentUser();
+            it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalNameStyle(namePage.selectedColor, namePage.selectedEmoji);
+            it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalProfileStyle(profilePage.selectedColor, profilePage.selectedEmoji);
+            it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(me);
+            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_ALL);
             return;
         }
 

@@ -6,9 +6,11 @@ import android.content.DialogInterface;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -21,10 +23,12 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.browser.Browser;
+import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.RadioColorCell;
@@ -32,6 +36,8 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
+import org.telegram.ui.PeerColorActivity;
+import org.telegram.ui.ProxyListActivity;
 import org.telegram.ui.ThemeActivity;
 
 import org.unifiedpush.android.connector.UnifiedPush;
@@ -118,6 +124,14 @@ public class MercurygramSettingsActivity extends UniversalFragment {
     private static final int ID_RG_COMMUNITY_BADGES = 118;
     private static final int ID_RG_COMMUNITY_USERNAME_BADGE = 119;
     private static final int ID_RG_GIFTS_SHOWCASE = 120;
+    private static final int ID_RG_AVATAR_BIRD = 121;
+    private static final int ID_RG_PROFILE_STYLE = 122;
+    private static final int ID_RG_LOCAL_STARS_ENABLED = 123;
+    private static final int ID_RG_LOCAL_STARS_COUNT = 124;
+    private static final int ID_RG_LOCAL_GIFTS_ENABLED = 125;
+    private static final int ID_RG_LOCAL_GIFTS_MANAGE = 126;
+    private static final int ID_RG_PROXY_TOGGLE = 127;
+    private static final int ID_RG_PROXY_SETTINGS = 128;
 
     private static final String REPO_URL = "https://github.com/gugolavtxa20-coder/Mercurygram";
 
@@ -145,6 +159,10 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                         LocaleController.getString(R.string.RazGramPixelAvatarStyle),
                         LocaleController.getString(R.string.RazGramPixelAvatarStyleSub))
                 .setChecked(RazGramPrefs.isPixelAvatarStyle()));
+        items.add(UItem.asButtonCheck(ID_RG_AVATAR_BIRD,
+                        LocaleController.getString(R.string.RazGramAvatarBird),
+                        LocaleController.getString(R.string.RazGramAvatarBirdSub))
+                .setChecked(RazGramPrefs.isAvatarBirdEnabled()));
         items.add(UItem.asButtonCheck(ID_RG_CUSTOM_CHAT_BG,
                         LocaleController.getString(R.string.RazGramCustomChatBg),
                         LocaleController.getString(R.string.RazGramCustomChatBgSub))
@@ -212,6 +230,20 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                         LocaleController.getString(R.string.RazGramLocalPremiumBadge),
                         LocaleController.getString(R.string.RazGramLocalPremiumBadgeSub))
                 .setChecked(RazGramPrefs.isLocalPremiumBadge()));
+        items.add(UItem.asButton(ID_RG_PROFILE_STYLE,
+                R.drawable.settings_premium,
+                LocaleController.getString(R.string.RazGramProfileStyle),
+                ""));
+        items.add(UItem.asButtonCheck(ID_RG_LOCAL_STARS_ENABLED,
+                        LocaleController.getString(R.string.RazGramLocalStarsEnabled),
+                        LocaleController.getString(R.string.RazGramLocalStarsEnabledSub))
+                .setChecked(RazGramPrefs.isLocalStarsEnabled()));
+        if (RazGramPrefs.isLocalStarsEnabled()) {
+            items.add(UItem.asButton(ID_RG_LOCAL_STARS_COUNT,
+                    R.drawable.settings_stars,
+                    LocaleController.getString(R.string.RazGramLocalStarsCount),
+                    String.valueOf(RazGramPrefs.getLocalStarsCount())));
+        }
         items.add(UItem.asButtonCheck(ID_RG_LOCAL_PROFILE_ACCENT,
                         LocaleController.getString(R.string.RazGramLocalProfileAccent),
                         LocaleController.getString(R.string.RazGramLocalProfileAccentSub))
@@ -248,7 +280,27 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 R.drawable.menu_gift,
                 LocaleController.getString(R.string.RazGramGiftsShowcase),
                 ""));
+        items.add(UItem.asButtonCheck(ID_RG_LOCAL_GIFTS_ENABLED,
+                        LocaleController.getString(R.string.RazGramLocalGiftsEnabled),
+                        LocaleController.getString(R.string.RazGramLocalGiftsEnabledSub))
+                .setChecked(RazGramPrefs.isLocalGiftsEnabled()));
+        items.add(UItem.asButton(ID_RG_LOCAL_GIFTS_MANAGE,
+                R.drawable.menu_gift,
+                LocaleController.getString(R.string.RazGramLocalGiftsManage),
+                String.valueOf(RazGramPrefs.getTotalLocalGiftCount())));
         items.add(UItem.asShadow(null));
+
+        // === Section: Прокси и VPN ===
+        items.add(UItem.asHeader(LocaleController.getString(R.string.RazGramSectionProxy)));
+        items.add(UItem.asButtonCheck(ID_RG_PROXY_TOGGLE,
+                        LocaleController.getString(R.string.RazGramProxyToggle),
+                        LocaleController.getString(R.string.RazGramProxyToggleSub))
+                .setChecked(SharedConfig.isProxyEnabled()));
+        items.add(UItem.asButton(ID_RG_PROXY_SETTINGS,
+                R.drawable.msg_settings,
+                LocaleController.getString(R.string.RazGramProxyOpenSettings),
+                SharedConfig.currentProxy != null ? SharedConfig.currentProxy.address : ""));
+        items.add(UItem.asShadow(LocaleController.getString(R.string.RazGramProxyAbout)));
 
         // === Preserved Mercurygram Section: Media & Camera ===
         items.add(UItem.asHeader(LocaleController.getString(R.string.RazGramSectionMedia)));
@@ -582,6 +634,34 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 RazGramPrefs.setPixelAvatarStyle(!RazGramPrefs.isPixelAvatarStyle());
                 refreshList();
                 break;
+            case ID_RG_AVATAR_BIRD:
+                RazGramPrefs.setAvatarBirdEnabled(!RazGramPrefs.isAvatarBirdEnabled());
+                refreshList();
+                break;
+            case ID_RG_PROFILE_STYLE:
+                presentFragment(new PeerColorActivity(0));
+                break;
+            case ID_RG_LOCAL_STARS_ENABLED:
+                RazGramPrefs.setLocalStarsEnabled(!RazGramPrefs.isLocalStarsEnabled());
+                getNotificationCenter().postNotificationName(NotificationCenter.starBalanceUpdated);
+                refreshList();
+                break;
+            case ID_RG_LOCAL_STARS_COUNT:
+                showLocalStarsCountDialog();
+                break;
+            case ID_RG_LOCAL_GIFTS_ENABLED:
+                RazGramPrefs.setLocalGiftsEnabled(!RazGramPrefs.isLocalGiftsEnabled());
+                refreshList();
+                break;
+            case ID_RG_LOCAL_GIFTS_MANAGE:
+                showLocalGiftsManagerDialog();
+                break;
+            case ID_RG_PROXY_TOGGLE:
+                handleQuickProxyToggle();
+                break;
+            case ID_RG_PROXY_SETTINGS:
+                presentFragment(new ProxyListActivity());
+                break;
             case ID_RG_CUSTOM_CHAT_BG:
                 RazGramPrefs.setCustomChatBg(!RazGramPrefs.isCustomChatBg());
                 refreshList();
@@ -905,6 +985,141 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 .create());
     }
 
+    private void handleQuickProxyToggle() {
+        if (SharedConfig.currentProxy == null) {
+            presentFragment(new ProxyListActivity());
+            return;
+        }
+        boolean enable = !SharedConfig.isProxyEnabled();
+        MessagesController.getGlobalMainSettings().edit().putBoolean("proxy_enabled", enable).apply();
+        ConnectionsManager.setProxySettings(enable, SharedConfig.currentProxy.settings);
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
+        refreshList();
+    }
+
+    private void showLocalStarsCountDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        EditText edit = new EditText(context);
+        edit.setInputType(InputType.TYPE_CLASS_NUMBER);
+        edit.setText(String.valueOf(RazGramPrefs.getLocalStarsCount()));
+        edit.setSelection(edit.getText().length());
+        FrameLayout wrap = new FrameLayout(context);
+        wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), 0);
+        wrap.addView(edit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        showDialog(new AlertDialog.Builder(context)
+                .setTitle(LocaleController.getString(R.string.RazGramLocalStarsDialogTitle))
+                .setView(wrap)
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .setPositiveButton(LocaleController.getString(R.string.OK), (d, w) -> {
+                    try {
+                        long v = Long.parseLong(edit.getText().toString().trim());
+                        RazGramPrefs.setLocalStarsCount(v);
+                        RazGramPrefs.setLocalStarsEnabled(true);
+                        getNotificationCenter().postNotificationName(NotificationCenter.starBalanceUpdated);
+                        refreshList();
+                    } catch (NumberFormatException ignored) {
+                    }
+                })
+                .create());
+    }
+
+    private void showLocalGiftsManagerDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        boolean dark = Theme.isCurrentThemeDark();
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8), AndroidUtilities.dp(20), AndroidUtilities.dp(8));
+
+        ArrayList<RazGramPrefs.LocalGift> gifts = RazGramPrefs.getLocalGifts();
+        TextView listViewTxt = new TextView(context);
+        if (gifts.isEmpty()) {
+            listViewTxt.setText(LocaleController.getString(R.string.RazGramLocalGiftsEmpty));
+        } else {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < gifts.size(); i++) {
+                RazGramPrefs.LocalGift g = gifts.get(i);
+                if (i > 0) sb.append("\n");
+                sb.append("• ").append(g.title).append(" ×").append(g.count);
+                if (g.date != null && !g.date.isEmpty()) {
+                    sb.append(" (").append(g.date).append(")");
+                }
+            }
+            listViewTxt.setText(sb.toString());
+        }
+        listViewTxt.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        listViewTxt.setTextColor(dark ? 0xFFF0E6D8 : RazGramPrefs.COLOR_CHARCOAL_OUTLINE);
+        root.addView(listViewTxt, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        String[][] templates = new String[][]{
+                {"plane", LocaleController.getString(R.string.RazGramLocalGiftsAddPlane)},
+                {"corella", LocaleController.getString(R.string.RazGramLocalGiftsAddCorella)},
+                {"star", LocaleController.getString(R.string.RazGramLocalGiftsAddStar)},
+                {"gift", LocaleController.getString(R.string.RazGramLocalGiftsAddGift")}
+        };
+        AtomicReference<Dialog> dialogRef = new AtomicReference<>();
+        for (String[] tpl : templates) {
+            TextView btn = new TextView(context);
+            btn.setText(tpl[1]);
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            btn.setTypeface(AndroidUtilities.bold());
+            btn.setTextColor(RazGramPrefs.getAccentTextColor());
+            btn.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+            btn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
+            btn.setOnClickListener(v -> {
+                String cleanTitle = tpl[1].startsWith("+ ") ? tpl[1].substring(2) : tpl[1];
+                RazGramPrefs.addLocalGift(tpl[0], cleanTitle);
+                RazGramPrefs.setLocalGiftsEnabled(true);
+                refreshList();
+                Dialog d = dialogRef.get();
+                if (d != null) d.dismiss();
+                showLocalGiftsManagerDialog();
+            });
+            root.addView(btn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle(LocaleController.getString(R.string.RazGramLocalGiftsManageTitle))
+                .setView(root)
+                .setNegativeButton(LocaleController.getString(R.string.RazGramLocalGiftsClear), (d, w) -> {
+                    RazGramPrefs.clearLocalGifts();
+                    refreshList();
+                })
+                .setPositiveButton(LocaleController.getString(R.string.OK), null)
+                .create();
+        dialogRef.set(dialog);
+        showDialog(dialog);
+    }
+
+    private void showCustomAccentDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        EditText edit = new EditText(context);
+        edit.setHint(LocaleController.getString(R.string.RazGramAccentCustomHint));
+        edit.setText(String.format("#%06X", (0xFFFFFF & RazGramPrefs.getCustomAccentColor())));
+        edit.setSelection(edit.getText().length());
+        FrameLayout wrap = new FrameLayout(context);
+        wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), 0);
+        wrap.addView(edit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        showDialog(new AlertDialog.Builder(context)
+                .setTitle(LocaleController.getString(R.string.RazGramAccentCustomTitle))
+                .setView(wrap)
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .setPositiveButton(LocaleController.getString(R.string.OK), (d, w) -> {
+                    try {
+                        String raw = edit.getText().toString().trim();
+                        if (!raw.startsWith("#")) raw = "#" + raw;
+                        int parsed = Color.parseColor(raw);
+                        RazGramPrefs.setCustomAccentColor(parsed);
+                        refreshList();
+                    } catch (Exception e) {
+                        Toast.makeText(context, LocaleController.getString(R.string.RazGramAccentCustomInvalid), Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .create());
+    }
+
     private void showAccentPresetDialog() {
         Context context = getParentActivity();
         if (context == null) return;
@@ -913,13 +1128,15 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 RazGramPrefs.PRESET_ORANGE,
                 RazGramPrefs.PRESET_YELLOW,
                 RazGramPrefs.PRESET_SAND,
-                RazGramPrefs.PRESET_BLUE
+                RazGramPrefs.PRESET_BLUE,
+                RazGramPrefs.PRESET_CUSTOM
         };
         int[] colors = new int[]{
                 RazGramPrefs.COLOR_CHEEK_ORANGE,
                 RazGramPrefs.COLOR_SUNNY_GOLD,
                 0xFFB98B56,
-                RazGramPrefs.COLOR_CLASSIC_BLUE
+                RazGramPrefs.COLOR_CLASSIC_BLUE,
+                RazGramPrefs.getCustomAccentColor()
         };
         AtomicReference<Dialog> dialogRef = new AtomicReference<>();
         LinearLayout layout = new LinearLayout(context);
@@ -933,11 +1150,15 @@ public class MercurygramSettingsActivity extends UniversalFragment {
             cell.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
             layout.addView(cell);
             cell.setOnClickListener(v -> {
+                Dialog d = dialogRef.get();
+                if (d != null) d.dismiss();
+                if (p == RazGramPrefs.PRESET_CUSTOM) {
+                    showCustomAccentDialog();
+                    return;
+                }
                 RazGramPrefs.setAccentEnabled(true);
                 RazGramPrefs.setAccentPreset(p);
                 refreshList();
-                Dialog d = dialogRef.get();
-                if (d != null) d.dismiss();
             });
         }
         Dialog dialog = new AlertDialog.Builder(context)

@@ -1,11 +1,21 @@
 package it.belloworld.mercurygram.razgram;
 
 import android.content.SharedPreferences;
+import android.graphics.Color;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.UserObject;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Locale;
 
 /**
  * Local client-side preferences and cockatiel palette for RazGram.
@@ -29,6 +39,7 @@ public final class RazGramPrefs {
     public static final int PRESET_YELLOW = 1;
     public static final int PRESET_SAND = 2;
     public static final int PRESET_BLUE = 3;
+    public static final int PRESET_CUSTOM = 4;
 
     // Official RazGram resources (website on GitHub Pages + channel/chat/creators)
     public static final String URL_SITE = "https://gugolavtxa20-coder.github.io/Mercurygram/";
@@ -51,6 +62,37 @@ public final class RazGramPrefs {
     private static final String KEY_GIFTS_PARTICLES = "rg_gifts_particles_effect";
     private static final String KEY_COMMUNITY_BADGES = "rg_community_badges";
     private static final String KEY_COMMUNITY_USERNAME_BADGE = "rg_community_username_badge";
+    private static final String KEY_AVATAR_BIRD = "rg_avatar_bird_enabled";
+    private static final String KEY_CUSTOM_ACCENT_COLOR = "rg_custom_accent_color";
+    private static final String KEY_LOCAL_STARS_ENABLED = "rg_local_stars_enabled";
+    private static final String KEY_LOCAL_STARS_COUNT = "rg_local_stars_count";
+    private static final String KEY_LOCAL_GIFTS_ENABLED = "rg_local_gifts_enabled";
+    private static final String KEY_LOCAL_GIFTS_JSON = "rg_local_gifts_json";
+    private static final String KEY_LOCAL_NAME_COLOR = "rg_local_name_color";
+    private static final String KEY_LOCAL_NAME_EMOJI = "rg_local_name_emoji";
+    private static final String KEY_LOCAL_PROFILE_COLOR = "rg_local_profile_color";
+    private static final String KEY_LOCAL_PROFILE_EMOJI = "rg_local_profile_emoji";
+
+    public static final class LocalGift {
+        public final String type;
+        public final String title;
+        public final String date;
+        public final int count;
+
+        public LocalGift(String type, String title, String date, int count) {
+            this.type = type;
+            this.title = title;
+            this.date = date;
+            this.count = Math.max(1, count);
+        }
+
+        public int iconRes() {
+            if ("corella".equals(type)) return R.drawable.razgram_avatar;
+            if ("star".equals(type)) return R.drawable.settings_stars;
+            if ("gift".equals(type)) return R.drawable.menu_gift;
+            return R.drawable.razgram_logo;
+        }
+    }
 
     private RazGramPrefs() {
     }
@@ -147,6 +189,177 @@ public final class RazGramPrefs {
         prefs().edit().putBoolean(KEY_COMMUNITY_USERNAME_BADGE, value).apply();
     }
 
+    public static boolean isAvatarBirdEnabled() {
+        return prefs().getBoolean(KEY_AVATAR_BIRD, true);
+    }
+
+    public static void setAvatarBirdEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_AVATAR_BIRD, value).apply();
+    }
+
+    public static int getCustomAccentColor() {
+        return prefs().getInt(KEY_CUSTOM_ACCENT_COLOR, COLOR_CHEEK_ORANGE);
+    }
+
+    public static void setCustomAccentColor(int color) {
+        prefs().edit()
+                .putInt(KEY_CUSTOM_ACCENT_COLOR, color)
+                .putInt(KEY_ACCENT_PRESET, PRESET_CUSTOM)
+                .putBoolean(KEY_ACCENT_ENABLED, true)
+                .apply();
+    }
+
+    // --- Local Stars (visible only on this device) ---
+    public static boolean isLocalStarsEnabled() {
+        return prefs().getBoolean(KEY_LOCAL_STARS_ENABLED, false);
+    }
+
+    public static void setLocalStarsEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_LOCAL_STARS_ENABLED, value).apply();
+    }
+
+    public static long getLocalStarsCount() {
+        return Math.max(0L, prefs().getLong(KEY_LOCAL_STARS_COUNT, 1000L));
+    }
+
+    public static void setLocalStarsCount(long count) {
+        prefs().edit().putLong(KEY_LOCAL_STARS_COUNT, Math.max(0L, count)).apply();
+    }
+
+    // --- Local Gifts (persisted as JSON in SharedPreferences) ---
+    public static boolean isLocalGiftsEnabled() {
+        return prefs().getBoolean(KEY_LOCAL_GIFTS_ENABLED, true);
+    }
+
+    public static void setLocalGiftsEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_LOCAL_GIFTS_ENABLED, value).apply();
+    }
+
+    public static ArrayList<LocalGift> getLocalGifts() {
+        ArrayList<LocalGift> list = new ArrayList<>();
+        String json = prefs().getString(KEY_LOCAL_GIFTS_JSON, "");
+        if (json == null || json.isEmpty()) {
+            return list;
+        }
+        try {
+            JSONArray arr = new JSONArray(json);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                list.add(new LocalGift(
+                        o.optString("type", "plane"),
+                        o.optString("title", "RazGram"),
+                        o.optString("date", ""),
+                        o.optInt("count", 1)
+                ));
+            }
+        } catch (Throwable ignored) {
+        }
+        return list;
+    }
+
+    public static void addLocalGift(String type, String title) {
+        ArrayList<LocalGift> list = getLocalGifts();
+        boolean merged = false;
+        String today = new SimpleDateFormat("dd.MM.yyyy", Locale.US).format(new Date());
+        for (int i = 0; i < list.size(); i++) {
+            LocalGift g = list.get(i);
+            if (g.type.equals(type)) {
+                list.set(i, new LocalGift(g.type, title, today, g.count + 1));
+                merged = true;
+                break;
+            }
+        }
+        if (!merged) {
+            list.add(new LocalGift(type, title, today, 1));
+        }
+        saveLocalGifts(list);
+    }
+
+    public static void clearLocalGifts() {
+        prefs().edit().remove(KEY_LOCAL_GIFTS_JSON).apply();
+    }
+
+    private static void saveLocalGifts(ArrayList<LocalGift> list) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (int i = 0; i < list.size(); i++) {
+                LocalGift g = list.get(i);
+                JSONObject o = new JSONObject();
+                o.put("type", g.type);
+                o.put("title", g.title);
+                o.put("date", g.date);
+                o.put("count", g.count);
+                arr.put(o);
+            }
+            prefs().edit().putString(KEY_LOCAL_GIFTS_JSON, arr.toString()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static int getTotalLocalGiftCount() {
+        int total = 0;
+        for (LocalGift g : getLocalGifts()) {
+            total += g.count;
+        }
+        return total;
+    }
+
+    // --- Saved Local Profile / Name Style (restored on every launch) ---
+    public static void saveLocalNameStyle(int colorId, long emojiId) {
+        prefs().edit()
+                .putInt(KEY_LOCAL_NAME_COLOR, colorId)
+                .putLong(KEY_LOCAL_NAME_EMOJI, emojiId)
+                .apply();
+    }
+
+    public static void saveLocalProfileStyle(int colorId, long emojiId) {
+        prefs().edit()
+                .putInt(KEY_LOCAL_PROFILE_COLOR, colorId)
+                .putLong(KEY_LOCAL_PROFILE_EMOJI, emojiId)
+                .apply();
+    }
+
+    public static void applySavedProfileStyle(TLRPC.User me) {
+        if (me == null || !UserObject.isUserSelf(me) || !isLocalPremiumBadge()) {
+            return;
+        }
+        int nameColor = prefs().getInt(KEY_LOCAL_NAME_COLOR, -1);
+        long nameEmoji = prefs().getLong(KEY_LOCAL_NAME_EMOJI, 0L);
+        if (nameColor >= 0 || nameEmoji != 0L) {
+            if (!(me.color instanceof TLRPC.TL_peerColor)) {
+                me.color = new TLRPC.TL_peerColor();
+            }
+            if (nameColor >= 0) {
+                me.color.flags |= 1;
+                me.color.color = nameColor;
+                me.flags2 |= 256;
+            }
+            if (nameEmoji != 0L) {
+                me.color.flags |= 2;
+                me.color.background_emoji_id = nameEmoji;
+                me.flags2 |= 256;
+            }
+        }
+        int profileColor = prefs().getInt(KEY_LOCAL_PROFILE_COLOR, -1);
+        long profileEmoji = prefs().getLong(KEY_LOCAL_PROFILE_EMOJI, 0L);
+        if (profileColor >= 0 || profileEmoji != 0L) {
+            if (!(me.profile_color instanceof TLRPC.TL_peerColor)) {
+                me.profile_color = new TLRPC.TL_peerColor();
+            }
+            if (profileColor >= 0) {
+                me.profile_color.flags |= 1;
+                me.profile_color.color = profileColor;
+                me.flags2 |= 512;
+            }
+            if (profileEmoji != 0L) {
+                me.profile_color.flags |= 2;
+                me.profile_color.background_emoji_id = profileEmoji;
+                me.flags2 |= 512;
+            }
+        }
+    }
+
     public static int getAccentColor() {
         if (!isAccentEnabled()) {
             return Theme.getColor(Theme.key_featuredStickers_addButton);
@@ -158,6 +371,8 @@ public final class RazGramPrefs {
                 return 0xFFB98B56;
             case PRESET_BLUE:
                 return COLOR_CLASSIC_BLUE;
+            case PRESET_CUSTOM:
+                return getCustomAccentColor();
             case PRESET_ORANGE:
             default:
                 return COLOR_CHEEK_ORANGE;
@@ -175,6 +390,14 @@ public final class RazGramPrefs {
                 return 0xFF8E673E;
             case PRESET_BLUE:
                 return 0xFF1A7AD4;
+            case PRESET_CUSTOM: {
+                int c = getCustomAccentColor();
+                return Color.rgb(
+                        Math.min(255, (Color.red(c) * 3 + 255) / 4),
+                        Math.min(255, (Color.green(c) * 3 + 220) / 4),
+                        Math.min(255, (Color.blue(c) * 3 + 120) / 4)
+                );
+            }
             case PRESET_ORANGE:
             default:
                 return COLOR_COCKATIEL_YELLOW;
@@ -193,6 +416,8 @@ public final class RazGramPrefs {
                 return dark ? COLOR_SAND_WARM : 0xFF8E673E;
             case PRESET_BLUE:
                 return dark ? 0xFF5FB4F5 : 0xFF1C7FD6;
+            case PRESET_CUSTOM:
+                return getCustomAccentColor();
             case PRESET_ORANGE:
             default:
                 return dark ? 0xFFFF8F5C : COLOR_AMBER_ORANGE;
@@ -207,6 +432,8 @@ public final class RazGramPrefs {
                 return LocaleController.getString(R.string.RazGramAccentPresetSand);
             case PRESET_BLUE:
                 return LocaleController.getString(R.string.RazGramAccentPresetBlue);
+            case PRESET_CUSTOM:
+                return LocaleController.getString(R.string.RazGramAccentPresetCustom);
             case PRESET_ORANGE:
             default:
                 return LocaleController.getString(R.string.RazGramAccentPresetOrange);

@@ -20781,6 +20781,9 @@ public class ChatActivity extends BaseFragment implements
                     }
                 } else if (threadMessageId > 0) {
                     final TLRPC.User user = getMessagesController().getUser(threadMessageId);
+                    if (UserObject.isUserSelf(user)) {
+                        it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(user);
+                    }
                     CharSequence rgChatTitle = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
                             AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(user))),
                             currentAccount, user, true);

@@ -405,4 +405,33 @@
     <string name="RazGramGiftsShowcaseSub">Локальное превью карточек подарков с тёплым свечением и искрами</string>
     <string name="RazGramGiftsShowcaseTitle">Витрина подарков RazGram</string>
     <string name="RazGramGiftsShowcaseDesc">Локальное визуальное превью. Взаимные кастомные подарки между двумя RazGram-юзерами требуют общего бота/сервера (отдельный этап).</string>
+
+    <!-- Local Stars, Gifts, Profile Style, Custom Accent, Avatar Bird, Proxy -->
+    <string name="RazGramAccentPresetCustom">Свой цвет (HEX)</string>
+    <string name="RazGramAccentCustomTitle">Свой акцентный цвет</string>
+    <string name="RazGramAccentCustomHint">HEX-цвет, например #F05A28</string>
+    <string name="RazGramAccentCustomInvalid">Введите корректный HEX-цвет, например #F05A28</string>
+    <string name="RazGramAvatarBird">Птичка RazGram в аватарке</string>
+    <string name="RazGramAvatarBirdSub">Фон аватарки остаётся прежним, меняется только птичка на RazGram</string>
+    <string name="RazGramProfileStyle">Стиль профиля и имени</string>
+    <string name="RazGramProfileStyleSub">Цвет имени, фон ответов и градиент профиля локально</string>
+    <string name="RazGramLocalStarsEnabled">Локальный счётчик звёзд</string>
+    <string name="RazGramLocalStarsEnabledSub">Показывать свой баланс звёзд (видно только вам; покупки не меняются)</string>
+    <string name="RazGramLocalStarsCount">Количество звёзд</string>
+    <string name="RazGramLocalStarsDialogTitle">Локальный баланс звёзд</string>
+    <string name="RazGramLocalGiftsEnabled">Локальные подарки (только вам)</string>
+    <string name="RazGramLocalGiftsEnabledSub">Показывать сохранённые подарки RazGram в профиле после перезапуска</string>
+    <string name="RazGramLocalGiftsManage">Управление локальными подарками</string>
+    <string name="RazGramLocalGiftsManageTitle">Локальные подарки RazGram</string>
+    <string name="RazGramLocalGiftsAddPlane">+ Пиксельный самолёт</string>
+    <string name="RazGramLocalGiftsAddCorella">+ Корелла</string>
+    <string name="RazGramLocalGiftsAddStar">+ Звезда RazGram</string>
+    <string name="RazGramLocalGiftsAddGift">+ Подарок RazGram</string>
+    <string name="RazGramLocalGiftsClear">Очистить подарки</string>
+    <string name="RazGramLocalGiftsEmpty">Пока нет локальных подарков. Нажмите кнопку ниже, чтобы добавить в профиль.</string>
+    <string name="RazGramSectionProxy">Прокси и VPN</string>
+    <string name="RazGramProxyToggle">Быстрое вкл/выкл прокси</string>
+    <string name="RazGramProxyToggleSub">Переключает настроенный прокси Telegram</string>
+    <string name="RazGramProxyOpenSettings">Настройки прокси Telegram</string>
+    <string name="RazGramProxyAbout">Открывает стандартные настройки прокси MTProto/SOCKS5. Существующая конфигурация сети не ломается.</string>
 </resources>
