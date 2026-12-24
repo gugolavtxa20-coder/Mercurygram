@@ -117,7 +117,7 @@ public class RazGramShopActivity extends BaseFragment {
     public void onFragmentDestroy() {
         destroyed = true;
         if (fireworksOverlay != null) {
-            fireworksOverlay.stop();
+            fireworksOverlay.setVisibility(View.GONE);
         }
         super.onFragmentDestroy();
     }
