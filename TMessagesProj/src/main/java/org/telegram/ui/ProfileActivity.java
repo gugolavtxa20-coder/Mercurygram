@@ -687,7 +687,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int notificationsSimpleRow;
     private int infoStartRow, infoEndRow;
     private int infoSectionRow;
-    private int razgramGiftsRow = -1;
     private int affiliateRow;
     private int infoAffiliateRow;
     private int sendMessageRow;
@@ -4135,7 +4134,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         int initialTab = -1;
         if (openCommonChats) {
             initialTab = SharedMediaLayout.TAB_COMMON_GROUPS;
-        } else if (openGifts && (userInfo != null && userInfo.stargifts_count > 0 || chatInfo != null && chatInfo.stargifts_count > 0)) {
+        } else if (openGifts && (userInfo != null && userInfo.stargifts_count > 0 || chatInfo != null && chatInfo.stargifts_count > 0 || (userId == getUserConfig().getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGiftsEnabled() && it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalSavedGiftsCount() > 0))) {
             initialTab = SharedMediaLayout.TAB_GIFTS;
             openedGifts = true;
         } else if (openSimilar) {
@@ -11638,7 +11637,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         bizLocationRow = -1;
         bizHoursRow = -1;
         infoSectionRow = -1;
-        razgramGiftsRow = -1;
         affiliateRow = -1;
         infoAffiliateRow = -1;
         secretSettingsSectionRow = -1;
@@ -11699,7 +11697,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (!hasMedia && userInfo != null && userInfo.bot_info != null) {
             hasMedia = userInfo.bot_info.has_preview_medias;
         }
-        if (!hasMedia && (userInfo != null && userInfo.stargifts_count > 0 || chatInfo != null && chatInfo.stargifts_count > 0)) {
+        if (!hasMedia && (userInfo != null && userInfo.stargifts_count > 0 || chatInfo != null && chatInfo.stargifts_count > 0 || (userId == getUserConfig().getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGiftsEnabled() && it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalSavedGiftsCount() > 0))) {
             hasMedia = true;
         }
         if (!hasMedia && chatInfo != null) {
@@ -11967,11 +11965,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             if (infoHeaderRowEmpty != -1) {
 //                infoEndRowEmpty = rowCount++;
-            }
-            if (userId == getUserConfig().getClientUserId()
-                    && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGiftsEnabled()
-                    && !it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGifts().isEmpty()) {
-                razgramGiftsRow = rowCount++;
             }
             infoSectionRow = rowCount++;
             if (hasMedia) {
@@ -12428,6 +12421,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (user == null) {
                 return;
             }
+            if (UserObject.isUserSelf(user)) {
+                it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(user);
+            }
             shortStatus = user.photo != null && user.photo.personal;
             TLRPC.FileLocation photoBig = null;
             if (user.photo != null) {
@@ -12543,9 +12539,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarImage.setAnimateFromImageReceiver(fromAvatarImage.getImageReceiver());
             }
             {
-                if (UserObject.isUserSelf(user)) {
-                    it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(user);
-                }
                 CharSequence rgName = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(newString, currentAccount, user, true);
                 nameTextView.setText(rgName);
                 if (simpleActionBar != null) {
@@ -14080,8 +14073,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 = 30,
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
-                VIEW_TYPE_LINKED_COMMUNITY = 33,
-                VIEW_TYPE_RAZGRAM_GIFTS = 34
+                VIEW_TYPE_LINKED_COMMUNITY = 33
                         ;
 
         private Context mContext;
@@ -14113,13 +14105,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case VIEW_TYPE_LINKED_COMMUNITY:
                     view = new CommunityLinkView(mContext, resourcesProvider);
                     break;
-                case VIEW_TYPE_RAZGRAM_GIFTS: {
-                    LinearLayout box = new LinearLayout(mContext);
-                    box.setOrientation(LinearLayout.VERTICAL);
-                    box.setPadding(dp(16), dp(10), dp(16), dp(12));
-                    view = box;
-                    break;
-                }
                 case VIEW_TYPE_TEXT2:
                     final TextView textView = new TextView2(mContext);
                     view = textView;
@@ -14650,75 +14635,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         aboutLinkCell.setMoreButtonDisabled(true);
                     }
                     break;
-                case VIEW_TYPE_RAZGRAM_GIFTS: {
-                    LinearLayout box = (LinearLayout) holder.itemView;
-                    box.removeAllViews();
-                    boolean dark = Theme.isCurrentThemeDark();
-                    int accent1 = it.belloworld.mercurygram.razgram.RazGramPrefs.getAccentColor();
-
-                    LinearLayout hdr = new LinearLayout(mContext);
-                    hdr.setOrientation(LinearLayout.HORIZONTAL);
-                    hdr.setGravity(Gravity.CENTER_VERTICAL);
-                    TextView hTitle = new TextView(mContext);
-                    hTitle.setText(LocaleController.getString(R.string.RazGramProfileGiftsTitle));
-                    hTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-                    hTitle.setTypeface(AndroidUtilities.bold());
-                    hTitle.setTextColor(it.belloworld.mercurygram.razgram.RazGramPrefs.getAccentTextColor());
-                    hdr.addView(hTitle, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
-
-                    TextView shopLink = new TextView(mContext);
-                    shopLink.setText(LocaleController.getString(R.string.RazGramProfileGiftsOpenShop) + " ›");
-                    shopLink.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-                    shopLink.setTypeface(AndroidUtilities.bold());
-                    shopLink.setTextColor(accent1);
-                    shopLink.setOnClickListener(v -> presentFragment(new it.belloworld.mercurygram.ui.RazGramShopActivity()));
-                    hdr.addView(shopLink, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-                    box.addView(hdr, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
-
-                    android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(mContext);
-                    hsv.setHorizontalScrollBarEnabled(false);
-                    LinearLayout strip = new LinearLayout(mContext);
-                    strip.setOrientation(LinearLayout.HORIZONTAL);
-                    ArrayList<it.belloworld.mercurygram.razgram.RazGramPrefs.LocalGift> lg =
-                            it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGifts();
-                    for (int i = 0; i < lg.size(); i++) {
-                        it.belloworld.mercurygram.razgram.RazGramPrefs.LocalGift g = lg.get(i);
-                        LinearLayout tile = new LinearLayout(mContext);
-                        tile.setOrientation(LinearLayout.VERTICAL);
-                        tile.setGravity(Gravity.CENTER_HORIZONTAL);
-                        tile.setPadding(dp(10), dp(8), dp(10), dp(8));
-                        android.graphics.drawable.GradientDrawable tg = new android.graphics.drawable.GradientDrawable(
-                                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                                dark ? new int[]{0xFF2B251F, 0xFF201B16}
-                                        : new int[]{it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_CREAM_BG,
-                                        it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_SAND_LIGHT}
-                        );
-                        tg.setCornerRadius(dp(14));
-                        tg.setStroke(dp(1), ColorUtils.setAlphaComponent(accent1, 100));
-                        tile.setBackground(tg);
-                        tile.setOnClickListener(v -> presentFragment(new it.belloworld.mercurygram.ui.RazGramShopActivity()));
-
-                        ImageView iv = new ImageView(mContext);
-                        iv.setImageResource(g.iconRes());
-                        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                        tile.addView(iv, LayoutHelper.createLinear(36, 36, 0, 0, 0, 4));
-
-                        TextView gt = new TextView(mContext);
-                        gt.setText(g.title + (g.count > 1 ? " ×" + g.count : ""));
-                        gt.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-                        gt.setTypeface(AndroidUtilities.bold());
-                        gt.setMaxLines(1);
-                        gt.setTextColor(dark ? Color.WHITE : it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_CHARCOAL_OUTLINE);
-                        tile.addView(gt, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-
-                        LinearLayout.LayoutParams tlp = LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
-                        if (i < lg.size() - 1) tlp.rightMargin = dp(8);
-                        strip.addView(tile, tlp);
-                    }
-                    hsv.addView(strip);
-                    box.addView(hsv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-                    break;
-                }
                 case VIEW_TYPE_LINKED_COMMUNITY:
                     CommunityLinkView linkView = (CommunityLinkView) holder.itemView;
                     if (currentChat != null) {
@@ -15389,9 +15305,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public int getItemViewType(int position) {
-            if (position == razgramGiftsRow) {
-                return VIEW_TYPE_RAZGRAM_GIFTS;
-            }
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;

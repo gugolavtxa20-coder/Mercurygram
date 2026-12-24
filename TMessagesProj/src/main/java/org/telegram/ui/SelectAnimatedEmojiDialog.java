@@ -2655,7 +2655,9 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
                     }
                     boolean lock = false;
                     if (type != TYPE_SET_REPLY_ICON && type != TYPE_SET_REPLY_ICON_BOTTOM && type != TYPE_CHAT_REACTIONS) {
-                        lock = !pack.free && !UserConfig.getInstance(currentAccount).isPremium();
+                        boolean razgramLocalUnlocked = (type == TYPE_EMOJI_STATUS || type == TYPE_EMOJI_STATUS_TOP)
+                                && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge();
+                        lock = !pack.free && !UserConfig.getInstance(currentAccount).isPremium() && !razgramLocalUnlocked;
                     }
                     header.setText(pack.set.title, lock);
                 } else {

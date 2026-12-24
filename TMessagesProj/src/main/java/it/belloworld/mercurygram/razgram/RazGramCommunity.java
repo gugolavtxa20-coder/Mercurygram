@@ -169,12 +169,11 @@ public final class RazGramCommunity {
         }
         SpannableStringBuilder ssb = new SpannableStringBuilder(name);
         if (allowLocalSelfPro && UserObject.isUserSelf(user)
-                && RazGramPrefs.isLocalGiftsEnabled() && RazGramPrefs.getTotalLocalGiftCount() > 0) {
+                && RazGramPrefs.isLocalGiftsEnabled() && RazGramPrefs.getLocalSavedGiftsCount() > 0) {
             ssb.append(" ✦");
         }
-        ssb.append("  ");
         int start = ssb.length();
-        ssb.append(label);
+        ssb.append('\u200B'); // anchor character replaced by precisely spaced pill span
         ssb.setSpan(new RazGramBadgeSpan(type, label), start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return ssb;
     }
@@ -320,27 +319,53 @@ public final class RazGramCommunity {
         private final int type;
         private final String label;
         private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
 
         public RazGramBadgeSpan(int type, String label) {
             this.type = type;
             this.label = label;
-            textPaint.setFakeBoldText(true);
+            textPaint.setTypeface(AndroidUtilities.bold());
+            textPaint.setFakeBoldText(false);
+            textPaint.setTextAlign(Paint.Align.CENTER);
             textPaint.setColor(type == BADGE_USER_BIO || type == BADGE_COMMUNITY || type == BADGE_USER_NAME
                     ? RazGramPrefs.COLOR_CHARCOAL_OUTLINE
                     : Color.WHITE);
+            borderPaint.setStyle(Paint.Style.STROKE);
+            borderPaint.setStrokeWidth(AndroidUtilities.dpf2(0.75f));
+            borderPaint.setColor(type == BADGE_USER_BIO || type == BADGE_COMMUNITY || type == BADGE_USER_NAME
+                    ? 0x262E2924
+                    : 0x38FFFFFF);
         }
 
         private float getPillTextSize(Paint paint) {
-            return Math.max(AndroidUtilities.dp(8.5f), paint.getTextSize() * 0.62f);
+            return Math.max(AndroidUtilities.dpf2(9.5f), Math.min(AndroidUtilities.dpf2(11.5f), paint.getTextSize() * 0.60f));
+        }
+
+        private float getMarginStart() {
+            return AndroidUtilities.dpf2(6f);
+        }
+
+        private float getMarginEnd() {
+            return AndroidUtilities.dpf2(2f);
+        }
+
+        private float getPadH() {
+            return AndroidUtilities.dpf2(6f);
+        }
+
+        private float getPillHeight(float textSize) {
+            return textSize + AndroidUtilities.dpf2(5.5f);
         }
 
         @Override
         public int getSize(@NonNull Paint paint, CharSequence text, int start, int end, @Nullable Paint.FontMetricsInt fm) {
-            textPaint.setTextSize(getPillTextSize(paint));
+            float ts = getPillTextSize(paint);
+            textPaint.setTextSize(ts);
             float tw = textPaint.measureText(label);
-            return Math.round(tw + AndroidUtilities.dp(10));
+            float pillW = tw + getPadH() * 2f;
+            return (int) Math.ceil(getMarginStart() + pillW + getMarginEnd());
         }
 
         @Override
@@ -349,10 +374,15 @@ public final class RazGramCommunity {
             float ts = getPillTextSize(paint);
             textPaint.setTextSize(ts);
             float tw = textPaint.measureText(label);
-            float padH = AndroidUtilities.dp(5);
-            float h = ts + AndroidUtilities.dp(5);
-            float cy = y + (paint.getFontMetrics().ascent + paint.getFontMetrics().descent) * 0.5f;
-            rect.set(x, cy - h * 0.5f, x + tw + padH * 2f, cy + h * 0.5f);
+            float padH = getPadH();
+            float pillW = tw + padH * 2f;
+            float h = getPillHeight(ts);
+            float left = x + getMarginStart();
+
+            Paint.FontMetrics pFm = paint.getFontMetrics();
+            // Optical center aligned to the uppercase/cap midline of the surrounding name text
+            float cy = y + (pFm.ascent + pFm.descent) * 0.5f;
+            rect.set(left, cy - h * 0.5f, left + pillW, cy + h * 0.5f);
 
             int c1;
             int c2;
@@ -374,12 +404,14 @@ public final class RazGramCommunity {
                     c2 = RazGramPrefs.COLOR_SAND_WARM;
                     break;
             }
+            float radius = h * 0.5f;
             bgPaint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom, c1, c2, Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(rect, h * 0.5f, h * 0.5f, bgPaint);
+            canvas.drawRoundRect(rect, radius, radius, bgPaint);
+            canvas.drawRoundRect(rect, radius, radius, borderPaint);
 
             Paint.FontMetrics tFm = textPaint.getFontMetrics();
             float textY = cy - (tFm.ascent + tFm.descent) * 0.5f;
-            canvas.drawText(label, rect.left + padH, textY, textPaint);
+            canvas.drawText(label, rect.centerX(), textY, textPaint);
         }
     }
 }

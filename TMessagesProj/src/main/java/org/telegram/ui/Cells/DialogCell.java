@@ -1569,7 +1569,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             drawVerified = !forbidVerified && user.verified;
                             drawBotVerified = !forbidVerified && !UserObject.isUserSelf(user) && user.bot_verification_icon != 0;
                         }
-                        drawPremium = drawScam != DRAW_SCAM_SPAM && MessagesController.getInstance(currentAccount).isPremiumUser(user) && UserConfig.getInstance(currentAccount).clientUserId != user.id && user.id != 0;
+                        if (UserObject.isUserSelf(user)) {
+                            it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(user);
+                        }
+                        boolean showSelfLocalStatus = UserConfig.getInstance(currentAccount).clientUserId == user.id
+                                && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumActive(user)
+                                && DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0;
+                        drawPremium = drawScam != DRAW_SCAM_SPAM && MessagesController.getInstance(currentAccount).isPremiumUser(user) && (UserConfig.getInstance(currentAccount).clientUserId != user.id || showSelfLocalStatus) && user.id != 0;
                         if (drawPremium) {
                             Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
                             emojiStatus.center = LocaleController.isRTL;
@@ -3440,6 +3446,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     long dialogBotVerificationIcon = 0;
                     if (user != null) {
                         user = MessagesController.getInstance(currentAccount).getUser(user.id);
+                        if (user != null && UserObject.isUserSelf(user)) {
+                            it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(user);
+                        }
                         if (user != null && DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0) {
                             nameLayoutEllipsizeByGradient = true;
                             emojiStatus.set(DialogObject.getEmojiStatusDocumentId(user.emoji_status), animated);

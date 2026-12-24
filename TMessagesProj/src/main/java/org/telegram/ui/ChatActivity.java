@@ -20862,20 +20862,29 @@ public class ChatActivity extends BaseFragment implements
             avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(currentChat.title)), currentChat.scam, currentChat.fake, currentChat.verified, false, currentChat.emoji_status, animated);
         } else if (currentUser != null) {
             if (currentUser.self) {
-                avatarContainer.setTitle(LocaleController.getString(R.string.SavedMessages));
+                it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(currentUser);
+                final TLRPC.EmojiStatus selfStatus = !titleEmojiStatusHidden && DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status) != 0 ? currentUser.emoji_status : null;
+                final boolean selfPremium = selfStatus != null && getMessagesController().isPremiumUser(currentUser);
+                avatarContainer.setTitle(LocaleController.getString(R.string.SavedMessages), false, false, false, false, selfPremium, selfStatus, animated);
             } else if (!MessagesController.isSupportUser(currentUser) && getContactsController().contactsDict.get(currentUser.id) == null && (getContactsController().contactsDict.size() != 0 || !getContactsController().isLoadingContacts())) {
                 // a spam-marked chat shows the SPAM badge instead of the premium star and emoji status
                 final boolean spam = isSpamMarkedDialog();
                 final boolean premium = !spam && getMessagesController().isPremiumUser(currentUser);
                 final TLRPC.EmojiStatus emojiStatus = !spam && !titleEmojiStatusHidden ? currentUser.emoji_status : null;
                 if (!TextUtils.isEmpty(currentUser.phone)) {
-                    avatarContainer.setTitle(PhoneFormat.getInstance().format("+" + currentUser.phone), currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
+                    CharSequence title = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
+                            PhoneFormat.getInstance().format("+" + currentUser.phone), currentAccount, currentUser, false);
+                    avatarContainer.setTitle(title, currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
                 } else {
-                    avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(currentUser))), currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
+                    CharSequence title = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
+                            AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(currentUser))), currentAccount, currentUser, false);
+                    avatarContainer.setTitle(title, currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
                 }
             } else {
                 final boolean spam = isSpamMarkedDialog();
-                avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(currentUser))), currentUser.scam, currentUser.fake, spam, currentUser.verified, !spam && getMessagesController().isPremiumUser(currentUser), !spam && !titleEmojiStatusHidden && !MessagesController.isSupportUser(currentUser) ? currentUser.emoji_status : null, animated);
+                CharSequence title = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
+                        AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(currentUser))), currentAccount, currentUser, false);
+                avatarContainer.setTitle(title, currentUser.scam, currentUser.fake, spam, currentUser.verified, !spam && getMessagesController().isPremiumUser(currentUser), !spam && !titleEmojiStatusHidden && !MessagesController.isSupportUser(currentUser) ? currentUser.emoji_status : null, animated);
             }
         }
         setParentActivityTitle(avatarContainer.getTitleTextView().getText());

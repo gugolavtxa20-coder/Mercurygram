@@ -2,20 +2,19 @@ package it.belloworld.mercurygram.razgram;
 
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.util.Base64;
 
 import org.json.JSONArray;
-import org.json.JSONObject;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserObject;
+import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.ActionBar.Theme;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
-import java.util.Locale;
 
 /**
  * Local client-side preferences and cockatiel palette for RazGram.
@@ -68,90 +67,28 @@ public final class RazGramPrefs {
     private static final String KEY_LOCAL_STARS_COUNT = "rg_local_stars_count";
     private static final String KEY_LOCAL_GIFTS_ENABLED = "rg_local_gifts_enabled";
     private static final String KEY_LOCAL_GIFTS_JSON = "rg_local_gifts_json";
+    private static final String KEY_LOCAL_SAVED_GIFTS_TL = "rg_local_saved_gifts_tl";
+    private static final String KEY_LOCAL_TRANSACTIONS_TL = "rg_local_transactions_tl";
     private static final String KEY_LOCAL_NAME_COLOR = "rg_local_name_color";
     private static final String KEY_LOCAL_NAME_EMOJI = "rg_local_name_emoji";
     private static final String KEY_LOCAL_PROFILE_COLOR = "rg_local_profile_color";
     private static final String KEY_LOCAL_PROFILE_EMOJI = "rg_local_profile_emoji";
+    private static final String KEY_LOCAL_EMOJI_STATUS_ID = "rg_local_emoji_status_id";
+    private static final String KEY_LOCAL_EMOJI_STATUS_UNTIL = "rg_local_emoji_status_until";
 
-    public static final class LocalGift {
-        public final String type;
-        public final String title;
-        public final String date;
-        public final int count;
+    public static final long LOCAL_SAVED_ID_BASE = -1_000_000_000L;
+    public static final String LOCAL_TX_PREFIX = "rg_local_";
 
-        public LocalGift(String type, String title, String date, int count) {
-            this.type = type;
-            this.title = title;
-            this.date = date;
-            this.count = Math.max(1, count);
-        }
-
-        public int iconRes() {
-            if ("corella".equals(type)) return R.drawable.razgram_avatar;
-            if ("star".equals(type)) return R.drawable.settings_stars;
-            if ("premium".equals(type) || "pro_gold".equals(type)) return R.drawable.settings_premium;
-            if ("crown".equals(type) || "rocket".equals(type) || "gift".equals(type) || "crest".equals(type)) return R.drawable.menu_gift;
-            return R.drawable.razgram_logo;
-        }
+    public static boolean isLocalSavedGift(TL_stars.SavedStarGift gift) {
+        return gift != null && gift.saved_id <= LOCAL_SAVED_ID_BASE;
     }
 
-    public static final class ShopItem {
-        public final String id;
-        public final String category; // "gift" or "premium"
-        public final int titleRes;
-        public final int price;
-        public final int iconRes;
-        public final int lottieRes;
-
-        public ShopItem(String id, String category, int titleRes, int price, int iconRes, int lottieRes) {
-            this.id = id;
-            this.category = category;
-            this.titleRes = titleRes;
-            this.price = price;
-            this.iconRes = iconRes;
-            this.lottieRes = lottieRes;
-        }
+    public static boolean isLocalTransaction(TL_stars.StarsTransaction tx) {
+        return tx != null && tx.id != null && tx.id.startsWith(LOCAL_TX_PREFIX);
     }
 
-    public static ArrayList<ShopItem> getShopCatalog() {
-        ArrayList<ShopItem> items = new ArrayList<>();
-        items.add(new ShopItem("premium", "premium", R.string.RazGramShopItemPremium, 500, R.drawable.settings_premium, R.raw.star_premium_2));
-        items.add(new ShopItem("pro_gold", "premium", R.string.RazGramShopItemProGold, 1500, R.drawable.settings_premium, R.raw.premium_gift));
-        items.add(new ShopItem("plane", "gift", R.string.RazGramShopItemPlane, 100, R.drawable.razgram_logo, R.raw.gift));
-        items.add(new ShopItem("corella", "gift", R.string.RazGramShopItemCorella, 250, R.drawable.razgram_avatar, R.raw.gift));
-        items.add(new ShopItem("star", "gift", R.string.RazGramShopItemStar, 350, R.drawable.settings_stars, R.raw.emoji_stars));
-        items.add(new ShopItem("gift", "gift", R.string.RazGramShopItemGift, 500, R.drawable.menu_gift, R.raw.gift));
-        items.add(new ShopItem("crest", "gift", R.string.RazGramShopItemCrest, 1200, R.drawable.razgram_avatar, R.raw.stars_send));
-        items.add(new ShopItem("crown", "gift", R.string.RazGramShopItemCrown, 5000, R.drawable.menu_gift, R.raw.gift_upgrade));
-        return items;
-    }
-
-    public static boolean isShopItemOwned(String id) {
-        if ("premium".equals(id)) {
-            return isLocalPremiumBadge();
-        }
-        for (LocalGift g : getLocalGifts()) {
-            if (g.type.equals(id)) return true;
-        }
-        return false;
-    }
-
-    public static boolean buyShopItem(ShopItem item, String localizedTitle) {
-        if (item == null) return false;
-        long balance = getLocalStarsCount();
-        if (balance < item.price) {
-            return false;
-        }
-        setLocalStarsCount(balance - item.price);
-        setLocalStarsEnabled(true);
-        if ("premium".equals(item.id) || "pro_gold".equals(item.id)) {
-            setLocalPremiumBadge(true);
-            setLocalProfileAccent(true);
-            setLocalAvatarGlow(true);
-        }
-        addLocalGift(item.id, localizedTitle);
-        setLocalGiftsEnabled(true);
-        return true;
+    public static boolean isLocalPremiumActive(TLRPC.User user) {
+        return user != null && UserObject.isUserSelf(user) && isLocalPremiumBadge();
     }
 
     private RazGramPrefs() {
@@ -286,7 +223,7 @@ public final class RazGramPrefs {
         prefs().edit().putLong(KEY_LOCAL_STARS_COUNT, Math.max(0L, count)).apply();
     }
 
-    // --- Local Gifts (persisted as JSON in SharedPreferences) ---
+    // --- Local Native SavedStarGifts (serialized as real TL_stars.SavedStarGift) ---
     public static boolean isLocalGiftsEnabled() {
         return prefs().getBoolean(KEY_LOCAL_GIFTS_ENABLED, true);
     }
@@ -295,77 +232,168 @@ public final class RazGramPrefs {
         prefs().edit().putBoolean(KEY_LOCAL_GIFTS_ENABLED, value).apply();
     }
 
-    public static ArrayList<LocalGift> getLocalGifts() {
-        ArrayList<LocalGift> list = new ArrayList<>();
-        String json = prefs().getString(KEY_LOCAL_GIFTS_JSON, "");
+    public static ArrayList<TL_stars.SavedStarGift> getLocalSavedGifts() {
+        ArrayList<TL_stars.SavedStarGift> list = new ArrayList<>();
+        String json = prefs().getString(KEY_LOCAL_SAVED_GIFTS_TL, "");
         if (json == null || json.isEmpty()) {
             return list;
         }
         try {
             JSONArray arr = new JSONArray(json);
             for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.optJSONObject(i);
-                if (o == null) continue;
-                list.add(new LocalGift(
-                        o.optString("type", "plane"),
-                        o.optString("title", "RazGram"),
-                        o.optString("date", ""),
-                        o.optInt("count", 1)
-                ));
+                String b64 = arr.optString(i, null);
+                if (b64 == null || b64.isEmpty()) continue;
+                byte[] bytes = Base64.decode(b64, Base64.NO_WRAP);
+                SerializedData data = new SerializedData(bytes);
+                try {
+                    int ctor = data.readInt32(false);
+                    TL_stars.SavedStarGift g = TL_stars.SavedStarGift.TLdeserialize(data, ctor, false);
+                    if (g != null && g.gift != null) {
+                        g.pinned_to_top = false; // never orbit around avatar
+                        list.add(g);
+                    }
+                } finally {
+                    data.cleanup();
+                }
             }
         } catch (Throwable ignored) {
         }
         return list;
     }
 
-    public static void addLocalGift(String type, String title) {
-        ArrayList<LocalGift> list = getLocalGifts();
-        boolean merged = false;
-        String today = new SimpleDateFormat("dd.MM.yyyy", Locale.US).format(new Date());
+    public static int getLocalSavedGiftsCount() {
+        return getLocalSavedGifts().size();
+    }
+
+    public static void addLocalSavedGift(TL_stars.SavedStarGift gift) {
+        if (gift == null) return;
+        gift.pinned_to_top = false;
+        ArrayList<TL_stars.SavedStarGift> list = getLocalSavedGifts();
+        list.add(0, gift);
+        saveLocalSavedGifts(list);
+    }
+
+    public static void updateLocalSavedGift(TL_stars.SavedStarGift updated) {
+        if (updated == null) return;
+        updated.pinned_to_top = false;
+        ArrayList<TL_stars.SavedStarGift> list = getLocalSavedGifts();
         for (int i = 0; i < list.size(); i++) {
-            LocalGift g = list.get(i);
-            if (g.type.equals(type)) {
-                list.set(i, new LocalGift(g.type, title, today, g.count + 1));
-                merged = true;
-                break;
+            if (list.get(i).saved_id == updated.saved_id) {
+                list.set(i, updated);
+                saveLocalSavedGifts(list);
+                return;
             }
         }
-        if (!merged) {
-            list.add(new LocalGift(type, title, today, 1));
+    }
+
+    public static void removeLocalSavedGift(long savedId) {
+        ArrayList<TL_stars.SavedStarGift> list = getLocalSavedGifts();
+        boolean changed = false;
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (list.get(i).saved_id == savedId) {
+                list.remove(i);
+                changed = true;
+            }
         }
-        saveLocalGifts(list);
+        if (changed) {
+            saveLocalSavedGifts(list);
+        }
     }
 
     public static void clearLocalGifts() {
-        prefs().edit().remove(KEY_LOCAL_GIFTS_JSON).apply();
+        prefs().edit()
+                .remove(KEY_LOCAL_GIFTS_JSON)
+                .remove(KEY_LOCAL_SAVED_GIFTS_TL)
+                .apply();
     }
 
-    private static void saveLocalGifts(ArrayList<LocalGift> list) {
+    private static void saveLocalSavedGifts(ArrayList<TL_stars.SavedStarGift> list) {
         try {
             JSONArray arr = new JSONArray();
             for (int i = 0; i < list.size(); i++) {
-                LocalGift g = list.get(i);
-                JSONObject o = new JSONObject();
-                o.put("type", g.type);
-                o.put("title", g.title);
-                o.put("date", g.date);
-                o.put("count", g.count);
-                arr.put(o);
+                TL_stars.SavedStarGift g = list.get(i);
+                if (g == null) continue;
+                SerializedData data = new SerializedData();
+                try {
+                    g.serializeToStream(data);
+                    byte[] bytes = data.toByteArray();
+                    arr.put(Base64.encodeToString(bytes, Base64.NO_WRAP));
+                } finally {
+                    data.cleanup();
+                }
             }
-            prefs().edit().putString(KEY_LOCAL_GIFTS_JSON, arr.toString()).apply();
+            prefs().edit().putString(KEY_LOCAL_SAVED_GIFTS_TL, arr.toString()).apply();
         } catch (Throwable ignored) {
         }
     }
 
-    public static int getTotalLocalGiftCount() {
-        int total = 0;
-        for (LocalGift g : getLocalGifts()) {
-            total += g.count;
+    // --- Local Native Stars Transactions (serialized as real TL_stars.StarsTransaction) ---
+    public static ArrayList<TL_stars.StarsTransaction> getLocalTransactions(int type) {
+        ArrayList<TL_stars.StarsTransaction> list = new ArrayList<>();
+        String json = prefs().getString(KEY_LOCAL_TRANSACTIONS_TL, "");
+        if (json == null || json.isEmpty()) {
+            return list;
         }
-        return total;
+        try {
+            JSONArray arr = new JSONArray(json);
+            for (int i = 0; i < arr.length(); i++) {
+                String b64 = arr.optString(i, null);
+                if (b64 == null || b64.isEmpty()) continue;
+                byte[] bytes = Base64.decode(b64, Base64.NO_WRAP);
+                SerializedData data = new SerializedData(bytes);
+                try {
+                    int ctor = data.readInt32(false);
+                    TL_stars.StarsTransaction tx = TL_stars.StarsTransaction.TLdeserialize(data, ctor, false);
+                    if (tx == null || tx.amount == null) continue;
+                    // type: 0 = ALL, 1 = INCOMING, 2 = OUTGOING
+                    if (type == 1 && tx.amount.amount <= 0) continue;
+                    if (type == 2 && tx.amount.amount >= 0) continue;
+                    list.add(tx);
+                } finally {
+                    data.cleanup();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return list;
     }
 
-    // --- Saved Local Profile / Name Style (restored on every launch) ---
+    public static void addLocalTransaction(TL_stars.StarsTransaction tx) {
+        if (tx == null) return;
+        ArrayList<TL_stars.StarsTransaction> list = getLocalTransactions(0);
+        list.add(0, tx);
+        // Keep history bounded to avoid bloating SharedPreferences
+        while (list.size() > 100) {
+            list.remove(list.size() - 1);
+        }
+        saveLocalTransactions(list);
+    }
+
+    public static void clearLocalTransactions() {
+        prefs().edit().remove(KEY_LOCAL_TRANSACTIONS_TL).apply();
+    }
+
+    private static void saveLocalTransactions(ArrayList<TL_stars.StarsTransaction> list) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (int i = 0; i < list.size(); i++) {
+                TL_stars.StarsTransaction tx = list.get(i);
+                if (tx == null) continue;
+                SerializedData data = new SerializedData();
+                try {
+                    tx.serializeToStream(data);
+                    byte[] bytes = data.toByteArray();
+                    arr.put(Base64.encodeToString(bytes, Base64.NO_WRAP));
+                } finally {
+                    data.cleanup();
+                }
+            }
+            prefs().edit().putString(KEY_LOCAL_TRANSACTIONS_TL, arr.toString()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // --- Saved Local Profile / Name Style & Emoji Status (restored on every launch & putUser) ---
     public static void saveLocalNameStyle(int colorId, long emojiId) {
         prefs().edit()
                 .putInt(KEY_LOCAL_NAME_COLOR, colorId)
@@ -380,9 +408,38 @@ public final class RazGramPrefs {
                 .apply();
     }
 
+    public static void saveLocalEmojiStatus(long documentId, int until) {
+        prefs().edit()
+                .putLong(KEY_LOCAL_EMOJI_STATUS_ID, documentId)
+                .putInt(KEY_LOCAL_EMOJI_STATUS_UNTIL, until)
+                .apply();
+    }
+
+    public static long getLocalEmojiStatusDocumentId() {
+        return prefs().getLong(KEY_LOCAL_EMOJI_STATUS_ID, 0L);
+    }
+
+    public static int getLocalEmojiStatusUntil() {
+        return prefs().getInt(KEY_LOCAL_EMOJI_STATUS_UNTIL, 0);
+    }
+
     public static void applySavedProfileStyle(TLRPC.User me) {
         if (me == null || !UserObject.isUserSelf(me) || !isLocalPremiumBadge()) {
             return;
+        }
+        if (!me.premium) {
+            long statusDocId = getLocalEmojiStatusDocumentId();
+            int statusUntil = getLocalEmojiStatusUntil();
+            if (statusDocId != 0L) {
+                TLRPC.TL_emojiStatus status = new TLRPC.TL_emojiStatus();
+                status.document_id = statusDocId;
+                if (statusUntil > 0) {
+                    status.flags |= 1;
+                    status.until = statusUntil;
+                }
+                me.emoji_status = status;
+                me.flags2 |= 1024;
+            }
         }
         int nameColor = prefs().getInt(KEY_LOCAL_NAME_COLOR, -1);
         long nameEmoji = prefs().getLong(KEY_LOCAL_NAME_EMOJI, 0L);

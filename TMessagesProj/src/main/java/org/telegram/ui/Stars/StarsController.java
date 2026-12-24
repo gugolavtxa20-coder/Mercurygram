@@ -220,6 +220,11 @@ public class StarsController {
                             transactions[ALL_TRANSACTIONS].add(t);
                             transactions[t.amount.amount > 0 ? INCOMING_TRANSACTIONS : OUTGOING_TRANSACTIONS].add(t);
                         }
+                        if (!ton && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalStarsEnabled()) {
+                            mergeLocalTransactionsIntoList(ALL_TRANSACTIONS);
+                            mergeLocalTransactionsIntoList(INCOMING_TRANSACTIONS);
+                            mergeLocalTransactionsIntoList(OUTGOING_TRANSACTIONS);
+                        }
                         for (int i = 0; i < 3; ++i) {
                             transactionsExist[i] = !transactions[i].isEmpty() || transactionsExist[i];
                             endReached[i] = (r.flags & 1) == 0;
@@ -642,14 +647,46 @@ public class StarsController {
                 MessagesController.getInstance(currentAccount).putChats(r.chats, false);
 
                 transactions[type].addAll(r.history);
+                if (!ton && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalStarsEnabled()) {
+                    mergeLocalTransactionsIntoList(type);
+                }
                 transactionsExist[type] = !transactions[type].isEmpty() || transactionsExist[type];
                 endReached[type] = (r.flags & 1) == 0;
                 offset[type] = endReached[type] ? null : r.next_offset;
 
                 updateBalance(r.balance);
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starTransactionsLoaded);
+            } else if (!ton && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalStarsEnabled()) {
+                mergeLocalTransactionsIntoList(type);
+                transactionsExist[type] = !transactions[type].isEmpty() || transactionsExist[type];
+                endReached[type] = true;
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starTransactionsLoaded);
             }
         }));
+    }
+    private void mergeLocalTransactionsIntoList(int type) {
+        if (ton || !it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalStarsEnabled()) {
+            return;
+        }
+        ArrayList<TL_stars.StarsTransaction> local = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalTransactions(type);
+        if (local.isEmpty()) {
+            return;
+        }
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < transactions[type].size(); i++) {
+            TL_stars.StarsTransaction existing = transactions[type].get(i);
+            if (existing != null && existing.id != null) {
+                seen.add(existing.id);
+            }
+        }
+        int insertAt = 0;
+        for (int i = 0; i < local.size(); i++) {
+            TL_stars.StarsTransaction tx = local.get(i);
+            if (tx != null && tx.id != null && !seen.contains(tx.id)) {
+                transactions[type].add(insertAt++, tx);
+                seen.add(tx.id);
+            }
+        }
     }
     public boolean isLoadingTransactions(int type) {
         return loading[type];
@@ -661,6 +698,12 @@ public class StarsController {
         return hasTransactions(ALL_TRANSACTIONS);
     }
     public boolean hasTransactions(int type) {
+        if (!ton && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalStarsEnabled()) {
+            if (transactions[type].isEmpty() && !it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalTransactions(type).isEmpty()) {
+                mergeLocalTransactionsIntoList(type);
+                transactionsExist[type] = !transactions[type].isEmpty();
+            }
+        }
         return balanceAvailable() && !transactions[type].isEmpty();
     }
 
@@ -2663,6 +2706,136 @@ public class StarsController {
             return;
         }
 
+        // RazGram: intercept star gift purchase completely locally when local stars mode is enabled
+        if (!ton && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalStarsEnabled()) {
+            final long totalStars = gift.stars + (upgraded ? gift.upgrade_stars : 0);
+            final long localBalance = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalStarsCount();
+            final String recipientName = DialogObject.getName(currentAccount, dialogId);
+            if (localBalance < totalStars) {
+                final boolean[] purchased = new boolean[] { false };
+                StarsIntroActivity.StarsNeededSheet sheet = new StarsIntroActivity.StarsNeededSheet(context, resourcesProvider, totalStars, StarsIntroActivity.StarsNeededSheet.TYPE_STAR_GIFT_BUY, recipientName, () -> {
+                    purchased[0] = true;
+                    buyStarGift(gift, anonymous, upgraded, dialogId, text, whenDone);
+                }, 0);
+                sheet.setOnDismissListener(d -> {
+                    if (whenDone != null && !purchased[0]) {
+                        whenDone.run(false, null);
+                    }
+                });
+                sheet.show();
+                return;
+            }
+
+            final long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+            final long targetDialogId = dialogId == 0 ? selfId : dialogId;
+            final int now = ConnectionsManager.getInstance(currentAccount).getCurrentTime();
+
+            // 1) Deduct local stars balance
+            it.belloworld.mercurygram.razgram.RazGramPrefs.setLocalStarsCount(localBalance - totalStars);
+
+            // 2) Record native local SavedStarGift when purchasing for self (never pinned/orbiting avatar)
+            if (targetDialogId == selfId) {
+                TL_stars.TL_savedStarGift saved = new TL_stars.TL_savedStarGift();
+                saved.saved_id = it.belloworld.mercurygram.razgram.RazGramPrefs.LOCAL_SAVED_ID_BASE - System.currentTimeMillis();
+                saved.flags |= 2048; // FLAG_11: saved_id
+                saved.gift = gift;
+                saved.date = now;
+                saved.convert_stars = gift.convert_stars;
+                if (gift.convert_stars > 0) {
+                    saved.flags |= 16;
+                }
+                saved.name_hidden = anonymous;
+                saved.unsaved = false;
+                saved.pinned_to_top = false;
+                if (!anonymous) {
+                    saved.from_id = MessagesController.getInstance(currentAccount).getPeer(selfId);
+                    saved.flags |= 2;
+                }
+                if (text != null && !TextUtils.isEmpty(text.text)) {
+                    saved.message = text;
+                    saved.flags |= 4;
+                }
+                it.belloworld.mercurygram.razgram.RazGramPrefs.setLocalGiftsEnabled(true);
+                it.belloworld.mercurygram.razgram.RazGramPrefs.addLocalSavedGift(saved);
+
+                final GiftsList selfList = getProfileGiftsList(selfId, false);
+                if (selfList != null) {
+                    int idx = 0;
+                    while (idx < selfList.gifts.size() && selfList.gifts.get(idx).pinned_to_top) {
+                        idx++;
+                    }
+                    selfList.gifts.add(idx, saved);
+                    selfList.totalCount++;
+                }
+            }
+
+            // 3) Record native local StarsTransaction (outgoing spend visible in StarsIntroActivity)
+            TL_stars.TL_starsTransaction tx = new TL_stars.TL_starsTransaction();
+            tx.id = it.belloworld.mercurygram.razgram.RazGramPrefs.LOCAL_TX_PREFIX + System.currentTimeMillis();
+            tx.amount = new TL_stars.TL_starsAmount();
+            tx.amount.amount = -totalStars;
+            tx.amount.nanos = 0;
+            tx.date = now;
+            TL_stars.TL_starsTransactionPeer txPeer = new TL_stars.TL_starsTransactionPeer();
+            txPeer.peer = MessagesController.getInstance(currentAccount).getPeer(targetDialogId);
+            tx.peer = txPeer;
+            tx.gift = true;
+            tx.stargift = gift;
+            tx.flags |= (1 << 14); // FLAG_14: stargift (required for serializeToStream)
+            it.belloworld.mercurygram.razgram.RazGramPrefs.addLocalTransaction(tx);
+
+            transactions[ALL_TRANSACTIONS].add(0, tx);
+            transactions[OUTGOING_TRANSACTIONS].add(0, tx);
+            transactionsExist[ALL_TRANSACTIONS] = true;
+            transactionsExist[OUTGOING_TRANSACTIONS] = true;
+
+            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starBalanceUpdated);
+            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starTransactionsLoaded);
+            final GiftsList notifyList = getProfileGiftsList(selfId, false);
+            if (notifyList != null) {
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starUserGiftsLoaded, selfId, notifyList);
+            }
+
+            if (whenDone != null) {
+                whenDone.run(true, null);
+            }
+
+            final BaseFragment fragment = LaunchActivity.getLastFragment();
+            if (targetDialogId == selfId) {
+                if (fragment instanceof ProfileActivity && ((ProfileActivity) fragment).getDialogId() == selfId) {
+                    if (((ProfileActivity) fragment).sharedMediaLayout != null) {
+                        ((ProfileActivity) fragment).sharedMediaLayout.updateTabs(true);
+                        ((ProfileActivity) fragment).sharedMediaLayout.scrollToPage(SharedMediaLayout.TAB_GIFTS);
+                        ((ProfileActivity) fragment).scrollToSharedMedia();
+                    }
+                    BulletinFactory.of(fragment).createEmojiBulletin(gift.sticker, getString(R.string.StarsGiftCompleted), AndroidUtilities.replaceTags(formatPluralString("StarsGiftCompletedText", (int) totalStars))).show(false);
+                } else if (fragment != null) {
+                    final Bundle args = new Bundle();
+                    args.putLong("user_id", selfId);
+                    args.putBoolean("open_gifts", true);
+                    final ProfileActivity profileActivity = new ProfileActivity(args);
+                    profileActivity.whenFullyVisible(() -> {
+                        AndroidUtilities.runOnUIThread(() -> {
+                            if (profileActivity.sharedMediaLayout != null) {
+                                profileActivity.sharedMediaLayout.updateTabs(true);
+                                profileActivity.sharedMediaLayout.scrollToPage(SharedMediaLayout.TAB_GIFTS);
+                                profileActivity.scrollToSharedMedia();
+                            }
+                        }, 200);
+                        BulletinFactory.of(profileActivity).createEmojiBulletin(gift.sticker, getString(R.string.StarsGiftCompleted), AndroidUtilities.replaceTags(formatPluralString("StarsGiftCompletedText", (int) totalStars))).show(false);
+                    });
+                    fragment.presentFragment(profileActivity);
+                }
+            } else if (fragment != null) {
+                BulletinFactory.of(fragment).createEmojiBulletin(gift.sticker, getString(R.string.StarsGiftCompleted), AndroidUtilities.replaceTags(formatPluralString("StarsGiftCompletedText", (int) totalStars))).show(true);
+            }
+
+            if (LaunchActivity.instance != null && LaunchActivity.instance.getFireworksOverlay() != null) {
+                LaunchActivity.instance.getFireworksOverlay().start(true);
+            }
+            return;
+        }
+
         if (!balanceAvailable()) {
             getBalance(() -> {
                 if (!balanceAvailable()) {
@@ -3833,9 +4006,34 @@ public class StarsController {
                     gifts.addAll(rez.gifts);
                     lastOffset = rez.next_offset;
                     totalCount = rez.count;
+                    if (first && craftingGiftId == 0 && !isCollection) {
+                        final long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+                        if ((dialogId == 0 || dialogId == selfId) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGiftsEnabled()) {
+                            ArrayList<TL_stars.SavedStarGift> localGifts = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalSavedGifts();
+                            if (!localGifts.isEmpty()) {
+                                int insertAt = 0;
+                                while (insertAt < gifts.size() && gifts.get(insertAt).pinned_to_top) {
+                                    insertAt++;
+                                }
+                                for (int i = 0; i < localGifts.size(); i++) {
+                                    gifts.add(insertAt++, localGifts.get(i));
+                                }
+                                totalCount += localGifts.size();
+                            }
+                        }
+                    }
                     chat_notifications_enabled = (rez.flags & 2) != 0 ? rez.chat_notifications_enabled : null;
                     endReached = gifts.size() > totalCount || lastOffset == null;
                 } else {
+                    if (first && craftingGiftId == 0 && !isCollection) {
+                        final long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+                        if ((dialogId == 0 || dialogId == selfId) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGiftsEnabled()) {
+                            ArrayList<TL_stars.SavedStarGift> localGifts = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalSavedGifts();
+                            gifts.clear();
+                            gifts.addAll(localGifts);
+                            totalCount = localGifts.size();
+                        }
+                    }
                     endReached = true;
                 }
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starUserGiftsLoaded, dialogId, GiftsList.this);
@@ -3940,7 +4138,7 @@ public class StarsController {
         }
 
         public boolean togglePinned(TL_stars.SavedStarGift gift, boolean pin, boolean fixLimit) {
-            if (gift == null) {
+            if (gift == null || it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalSavedGift(gift)) {
                 return false;
             }
             boolean hitLimit = false;

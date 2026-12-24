@@ -403,6 +403,9 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         if (list != null) {
             for (int i = 0; i < list.gifts.size(); i++) {
                 final TL_stars.SavedStarGift savedGift = list.gifts.get(i);
+                if (it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalSavedGift(savedGift)) {
+                    continue;
+                }
                 if (!savedGift.unsaved && savedGift.pinned_to_top && savedGift.gift instanceof TL_stars.TL_starGiftUnique) {
                     final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
                     if (!giftIds.contains(gift.id)) {

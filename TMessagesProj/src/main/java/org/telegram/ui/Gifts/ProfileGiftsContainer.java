@@ -1004,10 +1004,14 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                         cell.setStarsGift(savedStarGift, true, isCollection);
                         parent.collections.updateGiftsUnsaved(savedStarGift, savedStarGift.unsaved);
 
-                        final TL_stars.saveStarGift req = new TL_stars.saveStarGift();
-                        req.stargift = list.getInput(savedStarGift);
-                        req.unsave = savedStarGift.unsaved;
-                        ConnectionsManager.getInstance(currentAccount).sendRequest(req, null);
+                        if (it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalSavedGift(savedStarGift)) {
+                            it.belloworld.mercurygram.razgram.RazGramPrefs.updateLocalSavedGift(savedStarGift);
+                        } else {
+                            final TL_stars.saveStarGift req = new TL_stars.saveStarGift();
+                            req.stargift = list.getInput(savedStarGift);
+                            req.unsave = savedStarGift.unsaved;
+                            ConnectionsManager.getInstance(currentAccount).sendRequest(req, null);
+                        }
                     });
                 }
                 if (savedStarGift.gift instanceof TL_stars.TL_starGiftUnique) {

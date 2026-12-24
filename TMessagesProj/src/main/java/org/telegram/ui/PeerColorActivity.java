@@ -1846,7 +1846,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
 
     @Override
     public boolean onBackPressed(boolean invoked) {
-        if (!isChannel && hasUnsavedChanged() && getUserConfig().isPremium()) {
+        if (!isChannel && hasUnsavedChanged() && isRazGramLocalPremium()) {
             if (invoked) showUnsavedAlert();
             return false;
         }
@@ -1855,7 +1855,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
 
     @Override
     public boolean isSwipeBackEnabled(MotionEvent event) {
-        if (!isChannel && hasUnsavedChanged() && getUserConfig().isPremium()) {
+        if (!isChannel && hasUnsavedChanged() && isRazGramLocalPremium()) {
             return false;
         }
         return super.isSwipeBackEnabled(event);
@@ -1962,7 +1962,8 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
             it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalNameStyle(namePage.selectedColor, namePage.selectedEmoji);
             it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalProfileStyle(profilePage.selectedColor, profilePage.selectedEmoji);
             it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(me);
-            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_ALL);
+            getUserConfig().saveConfig(false);
+            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_EMOJI_STATUS | MessagesController.UPDATE_MASK_ALL);
             return;
         }
 

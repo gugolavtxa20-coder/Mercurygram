@@ -36,8 +36,11 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
+import org.telegram.ui.Gifts.GiftSheet;
 import org.telegram.ui.PeerColorActivity;
 import org.telegram.ui.ProxyListActivity;
+import org.telegram.ui.Stars.StarsController;
+import org.telegram.ui.Stars.StarsIntroActivity;
 import org.telegram.ui.ThemeActivity;
 
 import org.unifiedpush.android.connector.UnifiedPush;
@@ -287,7 +290,7 @@ public class MercurygramSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_RG_LOCAL_GIFTS_MANAGE,
                 R.drawable.menu_gift,
                 LocaleController.getString(R.string.RazGramLocalGiftsManage),
-                String.valueOf(RazGramPrefs.getTotalLocalGiftCount())));
+                String.valueOf(RazGramPrefs.getLocalSavedGiftsCount())));
         items.add(UItem.asShadow(null));
 
         // === Section: Прокси и VPN ===
@@ -683,13 +686,18 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 refreshList();
                 break;
             case ID_RG_GIFTS_SHOWCASE:
-                presentFragment(new RazGramShopActivity());
+                presentFragment(new StarsIntroActivity());
                 break;
             case ID_RG_OPEN_THEMES:
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
                 break;
             case ID_RG_LOCAL_PREMIUM_BADGE:
                 RazGramPrefs.setLocalPremiumBadge(!RazGramPrefs.isLocalPremiumBadge());
+                if (RazGramPrefs.isLocalPremiumBadge()) {
+                    RazGramPrefs.applySavedProfileStyle(getUserConfig().getCurrentUser());
+                }
+                getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces,
+                        MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_EMOJI_STATUS | MessagesController.UPDATE_MASK_ALL);
                 refreshList();
                 break;
             case ID_RG_LOCAL_PROFILE_ACCENT:
@@ -1036,19 +1044,20 @@ public class MercurygramSettingsActivity extends UniversalFragment {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8), AndroidUtilities.dp(20), AndroidUtilities.dp(8));
 
-        ArrayList<RazGramPrefs.LocalGift> gifts = RazGramPrefs.getLocalGifts();
+        ArrayList<org.telegram.tgnet.tl.TL_stars.SavedStarGift> gifts = RazGramPrefs.getLocalSavedGifts();
         TextView listViewTxt = new TextView(context);
         if (gifts.isEmpty()) {
             listViewTxt.setText(LocaleController.getString(R.string.RazGramLocalGiftsEmpty));
         } else {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < gifts.size(); i++) {
-                RazGramPrefs.LocalGift g = gifts.get(i);
+                org.telegram.tgnet.tl.TL_stars.SavedStarGift g = gifts.get(i);
                 if (i > 0) sb.append("\n");
-                sb.append("• ").append(g.title).append(" ×").append(g.count);
-                if (g.date != null && !g.date.isEmpty()) {
-                    sb.append(" (").append(g.date).append(")");
-                }
+                String title = g.gift != null && g.gift.title != null && !g.gift.title.isEmpty()
+                        ? g.gift.title
+                        : "Gift #" + (i + 1);
+                long stars = g.gift != null ? g.gift.stars : 0L;
+                sb.append("• ").append(title).append(" (★ ").append(stars).append(")");
             }
             listViewTxt.setText(sb.toString());
         }
@@ -1056,38 +1065,44 @@ public class MercurygramSettingsActivity extends UniversalFragment {
         listViewTxt.setTextColor(dark ? 0xFFF0E6D8 : RazGramPrefs.COLOR_CHARCOAL_OUTLINE);
         root.addView(listViewTxt, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
-        String[][] templates = new String[][]{
-                {"plane", LocaleController.getString(R.string.RazGramLocalGiftsAddPlane)},
-                {"corella", LocaleController.getString(R.string.RazGramLocalGiftsAddCorella)},
-                {"star", LocaleController.getString(R.string.RazGramLocalGiftsAddStar)},
-                {"gift", LocaleController.getString(R.string.RazGramLocalGiftsAddGift)}
-        };
         AtomicReference<Dialog> dialogRef = new AtomicReference<>();
-        for (String[] tpl : templates) {
-            TextView btn = new TextView(context);
-            btn.setText(tpl[1]);
-            btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-            btn.setTypeface(AndroidUtilities.bold());
-            btn.setTextColor(RazGramPrefs.getAccentTextColor());
-            btn.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
-            btn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
-            btn.setOnClickListener(v -> {
-                String cleanTitle = tpl[1].startsWith("+ ") ? tpl[1].substring(2) : tpl[1];
-                RazGramPrefs.addLocalGift(tpl[0], cleanTitle);
-                RazGramPrefs.setLocalGiftsEnabled(true);
-                refreshList();
-                Dialog d = dialogRef.get();
-                if (d != null) d.dismiss();
-                showLocalGiftsManagerDialog();
-            });
-            root.addView(btn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        }
+        TextView openNativeGiftsBtn = new TextView(context);
+        openNativeGiftsBtn.setText(LocaleController.getString(R.string.ProfileGiftsSend));
+        openNativeGiftsBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        openNativeGiftsBtn.setTypeface(AndroidUtilities.bold());
+        openNativeGiftsBtn.setTextColor(RazGramPrefs.getAccentTextColor());
+        openNativeGiftsBtn.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+        openNativeGiftsBtn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
+        openNativeGiftsBtn.setOnClickListener(v -> {
+            Dialog d = dialogRef.get();
+            if (d != null) d.dismiss();
+            showDialog(new GiftSheet(context, currentAccount, getUserConfig().getClientUserId(), null, null));
+        });
+        root.addView(openNativeGiftsBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView openStarsBtn = new TextView(context);
+        openStarsBtn.setText(LocaleController.getString(R.string.TelegramStars));
+        openStarsBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        openStarsBtn.setTypeface(AndroidUtilities.bold());
+        openStarsBtn.setTextColor(RazGramPrefs.getAccentTextColor());
+        openStarsBtn.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+        openStarsBtn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
+        openStarsBtn.setOnClickListener(v -> {
+            Dialog d = dialogRef.get();
+            if (d != null) d.dismiss();
+            presentFragment(new StarsIntroActivity());
+        });
+        root.addView(openStarsBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(LocaleController.getString(R.string.RazGramLocalGiftsManageTitle))
                 .setView(root)
                 .setNegativeButton(LocaleController.getString(R.string.RazGramLocalGiftsClear), (d, w) -> {
                     RazGramPrefs.clearLocalGifts();
+                    RazGramPrefs.clearLocalTransactions();
+                    StarsController.getInstance(currentAccount).invalidateProfileGifts(getUserConfig().getClientUserId());
+                    StarsController.getInstance(currentAccount).invalidateTransactions(true);
+                    getNotificationCenter().postNotificationName(NotificationCenter.starBalanceUpdated);
                     refreshList();
                 })
                 .setPositiveButton(LocaleController.getString(R.string.OK), null)
