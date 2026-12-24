@@ -37,9 +37,12 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.tgnet.tl.TL_wallet;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.ColoredImageSpan;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
@@ -67,6 +70,11 @@ public class ProfileWalletCardDialog extends Dialog {
     private final boolean showSendMoney;
     private final boolean showHowItWorks;
     private final boolean isSelf;
+    private final boolean localGramMode;
+    private final TLRPC.User cardUser;
+    private final Runnable onLocalBalanceChanged;
+    private int currentThemeIndex;
+    private ValueAnimator themeAnimator;
     private final RectF source = new RectF();
     private final FrameLayout root;
     private final View blurView;
@@ -94,13 +102,23 @@ public class ProfileWalletCardDialog extends Dialog {
 
     public ProfileWalletCardDialog(BaseFragment fragment, ProfileBalanceView anchor,
                                   TLRPC.User user, TL_wallet.card profileCard) {
+        this(fragment, anchor, user, profileCard, false, null);
+    }
+
+    public ProfileWalletCardDialog(BaseFragment fragment, ProfileBalanceView anchor,
+                                  TLRPC.User user, TL_wallet.card profileCard,
+                                  boolean localGramMode, Runnable onLocalBalanceChanged) {
         super(fragment.getParentActivity(), R.style.TransparentDialog);
         this.fragment = fragment;
         this.anchor = anchor;
         this.profileCard = profileCard;
-        isSelf = user != null && user.id == UserConfig.getInstance(fragment.getCurrentAccount()).getClientUserId();
-        showSendMoney = user != null && !isSelf && MessagesController.getInstance(fragment.getCurrentAccount()).config.walletAvailable.get();
-        showHowItWorks = user != null && !isSelf && !showSendMoney;
+        this.cardUser = user;
+        this.localGramMode = localGramMode;
+        this.onLocalBalanceChanged = onLocalBalanceChanged;
+        this.currentThemeIndex = it.belloworld.mercurygram.razgram.RazGramPrefs.getGramCardTheme();
+        isSelf = localGramMode || (user != null && user.id == UserConfig.getInstance(fragment.getCurrentAccount()).getClientUserId());
+        showSendMoney = !localGramMode && user != null && !isSelf && MessagesController.getInstance(fragment.getCurrentAccount()).config.walletAvailable.get();
+        showHowItWorks = !localGramMode && user != null && !isSelf && !showSendMoney;
         anchor.getButtonBoundsOnScreen(source);
         AndroidUtilities.enableEdgeToEdge(getWindow());
 
@@ -212,8 +230,21 @@ public class ProfileWalletCardDialog extends Dialog {
         card = new WalletCardComponent(getContext());
         card.setDiamondOnCard(true);
         card.setProfileCard(fragment.getCurrentAccount(), user, profileCard);
+        if (localGramMode) {
+            applyLocalCardTheme(currentThemeIndex, currentThemeIndex, 1f);
+            updateLocalFiatSubtitle();
+        }
         card.setCardOnClickListener(v -> {
             if (dismissing) return;
+            if (localGramMode) {
+                if (!TextUtils.isEmpty(profileCard.address)) {
+                    AndroidUtilities.addToClipboard(profileCard.address);
+                    BulletinFactory.of(root, fragment.getResourceProvider())
+                            .createCopyBulletin(getString(R.string.TextCopied))
+                            .show();
+                }
+                return;
+            }
             if (isSelf) {
                 WalletActivity.openWalletQRAlert(getContext(), fragment.getCurrentAccount(), fragment.getResourceProvider());
             } else if (!TextUtils.isEmpty(profileCard.address)) {
@@ -238,36 +269,76 @@ public class ProfileWalletCardDialog extends Dialog {
         background.setRadius(dp(22));
         sendPill.setBackground(background);
         ScaleStateListAnimator.apply(sendPill, .02f, 1.2f);
-        ButtonWithCounterView send = new ButtonWithCounterView(getContext(), fragment.getResourceProvider());
-        send.setUseWrapContent(true);
-        send.setPadding(dp(16), 0, dp(16), 0);
-        send.setRoundRadius(19);
-        final String buttonText = getString(isSelf ? R.string.WalletOpenMyMoney : showSendMoney ? R.string.WalletSendMoney : R.string.HowDoesItWork);
-        if (!showSendMoney) {
-            send.setText(buttonText, false);
+        if (localGramMode) {
+            android.widget.LinearLayout row = new android.widget.LinearLayout(getContext());
+            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(8), 0, dp(8), 0);
+
+            ButtonWithCounterView styleBtn = new ButtonWithCounterView(getContext(), fragment.getResourceProvider());
+            styleBtn.setUseWrapContent(true);
+            styleBtn.setPadding(dp(14), 0, dp(14), 0);
+            styleBtn.setRoundRadius(19);
+            styleBtn.setText(getString(R.string.RazGramCardChangeStyle), false);
+            styleBtn.setStateListAnimator(null);
+            styleBtn.setOnClickListener(v -> {
+                if (dismissing) return;
+                int prev = currentThemeIndex;
+                currentThemeIndex = (currentThemeIndex + 1) % it.belloworld.mercurygram.razgram.RazGramPrefs.GRAM_THEME_COUNT;
+                it.belloworld.mercurygram.razgram.RazGramPrefs.setGramCardTheme(currentThemeIndex);
+                animateLocalCardTheme(prev, currentThemeIndex);
+                BulletinFactory.of(root, fragment.getResourceProvider())
+                        .createSimpleBulletin(R.raw.chats_infotip, it.belloworld.mercurygram.razgram.RazGramPrefs.getGramCardThemeLabel(currentThemeIndex))
+                        .show();
+            });
+            row.addView(styleBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
+
+            ButtonWithCounterView editBtn = new ButtonWithCounterView(getContext(), fragment.getResourceProvider()).setNeutral();
+            editBtn.setUseWrapContent(true);
+            editBtn.setPadding(dp(14), 0, dp(14), 0);
+            editBtn.setRoundRadius(19);
+            editBtn.setText(getString(R.string.RazGramCardEditBalance), false);
+            editBtn.setStateListAnimator(null);
+            editBtn.setOnClickListener(v -> {
+                if (dismissing) return;
+                showLocalBalanceEditSheet();
+            });
+            row.addView(editBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44, Gravity.CENTER_VERTICAL));
+
+            sendPill.addView(row, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
+            sendPill.setContentDescription(getString(R.string.RazGramCardChangeStyle));
         } else {
-            SpannableStringBuilder label = new SpannableStringBuilder("G  ").append(buttonText);
-            ColoredImageSpan icon = new ColoredImageSpan(R.drawable.mini_gram_24);
-            icon.setSize(dp(20));
-            icon.setOverrideColor(Color.WHITE);
-            label.setSpan(icon, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            send.setText(label, false);
-        }
-        send.setStateListAnimator(null);
-        sendPill.addView(send, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
-        sendPill.setContentDescription(buttonText);
-        sendPill.setOnClickListener(v -> {
-            if (dismissing) return;
-            if (isSelf) {
-                afterDismiss = () -> fragment.presentFragment(new WalletActivity());
-            } else if (showHowItWorks) {
-                afterDismiss = () -> WalletActivity.openWalletHowItWorksAlert(fragment.getContext(), fragment.getResourceProvider());
+            ButtonWithCounterView send = new ButtonWithCounterView(getContext(), fragment.getResourceProvider());
+            send.setUseWrapContent(true);
+            send.setPadding(dp(16), 0, dp(16), 0);
+            send.setRoundRadius(19);
+            final String buttonText = getString(isSelf ? R.string.WalletOpenMyMoney : showSendMoney ? R.string.WalletSendMoney : R.string.HowDoesItWork);
+            if (!showSendMoney) {
+                send.setText(buttonText, false);
             } else {
-                if (!showSendMoney || TextUtils.isEmpty(profileCard.address)) return;
-                afterDismiss = () -> fragment.presentFragment(new WalletSendEnterAmount(fragment.getCurrentAccount(), profileCard.address));
+                SpannableStringBuilder label = new SpannableStringBuilder("G  ").append(buttonText);
+                ColoredImageSpan icon = new ColoredImageSpan(R.drawable.mini_gram_24);
+                icon.setSize(dp(20));
+                icon.setOverrideColor(Color.WHITE);
+                label.setSpan(icon, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                send.setText(label, false);
             }
-            dismiss();
-        });
+            send.setStateListAnimator(null);
+            sendPill.addView(send, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
+            sendPill.setContentDescription(buttonText);
+            sendPill.setOnClickListener(v -> {
+                if (dismissing) return;
+                if (isSelf) {
+                    afterDismiss = () -> fragment.presentFragment(new WalletActivity());
+                } else if (showHowItWorks) {
+                    afterDismiss = () -> WalletActivity.openWalletHowItWorksAlert(fragment.getContext(), fragment.getResourceProvider());
+                } else {
+                    if (!showSendMoney || TextUtils.isEmpty(profileCard.address)) return;
+                    afterDismiss = () -> fragment.presentFragment(new WalletSendEnterAmount(fragment.getCurrentAccount(), profileCard.address));
+                }
+                dismiss();
+            });
+        }
         sendPill.setAlpha(0);
         sendPill.setVisibility(showButton() ? View.VISIBLE : View.GONE);
         root.addView(sendPill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 60, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
@@ -279,7 +350,9 @@ public class ProfileWalletCardDialog extends Dialog {
         publicNote.setLineSpacing(dp(18) - publicNote.getPaint().getFontMetricsInt(null), 1f);
         updateNoteColor();
         publicNote.setAlpha(0);
-        if (isSelf) {
+        if (localGramMode) {
+            publicNote.setText(getString(R.string.RazGramLocalGramCardSub));
+        } else if (isSelf) {
             publicNote.setText(getString(R.string.WalletPublicBalanceNote));
         } else if (user != null) {
             final String name = UserObject.getFirstName(user);
@@ -479,9 +552,147 @@ public class ProfileWalletCardDialog extends Dialog {
         else animateTo(0);
     }
 
+    private void applyLocalCardTheme(int fromTheme, int toTheme, float progress) {
+        try {
+            TL_stars.starGiftAttributeBackdrop fromB = it.belloworld.mercurygram.razgram.RazGramPrefs.getGramCardThemeBackdrop(fromTheme);
+            TL_stars.starGiftAttributeBackdrop toB = it.belloworld.mercurygram.razgram.RazGramPrefs.getGramCardThemeBackdrop(toTheme);
+            float[] from = WalletGiftPalette.of(fromB);
+            float[] to = WalletGiftPalette.of(toB);
+            float[] style = new float[18];
+            float[] transition = {from[0], from[1], from[2], to[0], to[1], to[2], 0.5f, 0.5f, progress, 1f};
+            System.arraycopy(transition, 0, style, 0, 10);
+            WalletGiftPalette.putBackdrop(style, 0, fromB);
+            WalletGiftPalette.putBackdrop(style, 1, toB);
+            card.setStickerStyle(style);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void animateLocalCardTheme(int fromTheme, int toTheme) {
+        if (themeAnimator != null) themeAnimator.cancel();
+        themeAnimator = ValueAnimator.ofFloat(0f, 1f);
+        themeAnimator.setDuration(320);
+        themeAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        themeAnimator.addUpdateListener(a -> {
+            float p = (float) a.getAnimatedValue();
+            applyLocalCardTheme(fromTheme, toTheme, p);
+        });
+        themeAnimator.start();
+    }
+
+    private void updateLocalFiatSubtitle() {
+        try {
+            double grams = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGramCount();
+            double usdRate = 3.20;
+            try {
+                double cfgRate = MessagesController.getInstance(fragment.getCurrentAccount()).config.tonUsdRate.get();
+                if (cfgRate > 0) usdRate = cfgRate;
+            } catch (Throwable ignored) {
+            }
+            double usd = grams * usdRate;
+            double rub = usd * 92.0;
+            String label = String.format(java.util.Locale.US, "$%,.2f · %,.0f ₽", usd, rub);
+            card.setUsdSubtitleText(label);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void showLocalBalanceEditSheet() {
+        try {
+            android.content.Context ctx = getContext();
+            if (ctx == null) return;
+            BottomSheet sheet = new BottomSheet(ctx, true, fragment.getResourceProvider());
+            sheet.fixNavigationBarKey(Theme.key_dialogBackground);
+            android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
+            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+            box.setPadding(dp(20), dp(14), dp(20), dp(16));
+
+            TextView title = new TextView(ctx);
+            title.setText(getString(R.string.RazGramCardEditBalance));
+            title.setTextSize(19);
+            title.setTypeface(AndroidUtilities.bold());
+            title.setTextColor(0xFFFFFFFF);
+            box.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+            android.widget.EditText input = new android.widget.EditText(ctx);
+            input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            input.setTextColor(0xFFFFFFFF);
+            input.setHintTextColor(0x80FFFFFF);
+            input.setHint("0.1");
+            input.setText(String.valueOf(it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGramCount()));
+            input.setSelection(input.getText().length());
+            input.setPadding(dp(16), dp(12), dp(16), dp(12));
+            android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable();
+            inputBg.setColor(0xFF16202B);
+            inputBg.setCornerRadius(dp(16));
+            inputBg.setStroke(dp(1), 0x26FFFFFF);
+            input.setBackground(inputBg);
+            box.addView(input, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+            android.widget.LinearLayout quickRow = new android.widget.LinearLayout(ctx);
+            quickRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            double[] deltas = new double[]{0.1, 1.0, 10.0, 100.0};
+            String[] labels = new String[]{"+0.1", "+1", "+10", "+100"};
+            for (int i = 0; i < deltas.length; i++) {
+                final double delta = deltas[i];
+                TextView chip = new TextView(ctx);
+                chip.setText(labels[i]);
+                chip.setTextSize(13);
+                chip.setTypeface(AndroidUtilities.bold());
+                chip.setTextColor(0xFF5AC8FA);
+                chip.setGravity(Gravity.CENTER);
+                chip.setPadding(dp(10), dp(8), dp(10), dp(8));
+                android.graphics.drawable.GradientDrawable chipBg = new android.graphics.drawable.GradientDrawable();
+                chipBg.setColor(0xFF1A2A3A);
+                chipBg.setCornerRadius(dp(14));
+                chipBg.setStroke(dp(1), 0x3329A9EB);
+                chip.setBackground(chipBg);
+                chip.setOnClickListener(v -> {
+                    double cur = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGramCount();
+                    try {
+                        String raw = input.getText().toString().trim().replace(',', '.');
+                        if (!raw.isEmpty()) cur = Math.max(0.0, Double.parseDouble(raw));
+                    } catch (NumberFormatException ignored) {
+                    }
+                    double next = Math.round((cur + delta) * 1000.0) / 1000.0;
+                    input.setText(String.valueOf(next));
+                    input.setSelection(input.getText().length());
+                });
+                quickRow.addView(chip, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, i == 0 ? 0 : 6, 0, 0, 0));
+            }
+            box.addView(quickRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+
+            ButtonWithCounterView saveBtn = new ButtonWithCounterView(ctx, fragment.getResourceProvider()).setRound();
+            saveBtn.setText(getString(R.string.OK), false);
+            saveBtn.setOnClickListener(v -> {
+                try {
+                    String raw = input.getText().toString().trim().replace(',', '.');
+                    double val = Double.parseDouble(raw);
+                    it.belloworld.mercurygram.razgram.RazGramPrefs.setLocalGramCount(val);
+                    it.belloworld.mercurygram.razgram.RazGramPrefs.setLocalGramEnabled(true);
+                    it.belloworld.mercurygram.razgram.RazGramPrefs.setGramCardActivated(true);
+                    profileCard.balance = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGramNanograms();
+                    card.setProfileCard(fragment.getCurrentAccount(), cardUser, profileCard);
+                    updateLocalFiatSubtitle();
+                    anchor.setBalance(profileCard.balance);
+                    if (onLocalBalanceChanged != null) onLocalBalanceChanged.run();
+                } catch (Throwable ignored) {
+                }
+                sheet.dismiss();
+            });
+            box.addView(saveBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+
+            sheet.setCustomView(box);
+            sheet.setBackgroundColor(0xFF0E141B);
+            sheet.show();
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void finishDismiss() {
         if (closed) return;
         closed = true;
+        if (themeAnimator != null) themeAnimator.cancel();
         card.setLayerType(View.LAYER_TYPE_NONE, null);
         anchor.setEjectProgress(0);
         super.dismiss();

@@ -4301,7 +4301,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 musicView.setGlassFactory(buttonsGlass.actionsFactory);
             }
             balanceView.setOnClickListener(v -> {
-                if (userInfo != null && userInfo.wallet_card != null && getParentActivity() != null) {
+                if (getParentActivity() == null) return;
+                if (userId == getUserConfig().getClientUserId() && myProfile
+                        && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGramEnabled()
+                        && it.belloworld.mercurygram.razgram.RazGramPrefs.isGramCardActivated()) {
+                    org.telegram.tgnet.tl.TL_wallet.card localCard = it.belloworld.mercurygram.razgram.RazGramPrefs.buildLocalWalletCard(userId);
+                    showDialog(new ProfileWalletCardDialog(this, balanceView,
+                            getMessagesController().getUser(userId), localCard, true, () -> {
+                        if (balanceView != null) {
+                            balanceView.setBalance(it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGramNanograms());
+                            balanceView.invalidate();
+                        }
+                    }));
+                    return;
+                }
+                if (userInfo != null && userInfo.wallet_card != null) {
                     showDialog(new ProfileWalletCardDialog(this, balanceView,
                             getMessagesController().getUser(userId), userInfo.wallet_card));
                 }
@@ -8083,6 +8097,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else {
                 return false;
             }
+            if (userId == getUserConfig().getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalCollectibleUsername(username)) {
+                final TLRPC.User selfUser = getMessagesController().getUser(userId);
+                if (selfUser != null && getContext() != null) {
+                    FragmentUsernameBottomSheet.open(getContext(), FragmentUsernameBottomSheet.TYPE_USERNAME, username, selfUser, it.belloworld.mercurygram.razgram.RazGramPrefs.buildLocalCollectibleUsernameInfo(username), getResourceProvider());
+                    return true;
+                }
+            }
             if (userId == 0) {
                 TLRPC.Chat chat = getMessagesController().getChat(chatId);
                 String link;
@@ -8141,6 +8162,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else {
                 if (editRow(view, position)) return true;
 
+                if (usernameObj != null && userId == getUserConfig().getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalCollectibleUsername(usernameObj.username)) {
+                    TLRPC.User selfUser = getMessagesController().getUser(userId);
+                    if (selfUser != null && getContext() != null) {
+                        FragmentUsernameBottomSheet.open(getContext(), FragmentUsernameBottomSheet.TYPE_USERNAME, usernameObj.username, selfUser, it.belloworld.mercurygram.razgram.RazGramPrefs.buildLocalCollectibleUsernameInfo(usernameObj.username), getResourceProvider());
+                    }
+                    return true;
+                }
+
                 if (usernameObj != null && !usernameObj.editable) {
                     TL_fragment.TL_getCollectibleInfo req = new TL_fragment.TL_getCollectibleInfo();
                     TL_fragment.TL_inputCollectibleUsername input = new TL_fragment.TL_inputCollectibleUsername();
@@ -8180,7 +8209,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (editRow(view, position)) return true;
 
             final TLRPC.User user = getMessagesController().getUser(userId);
-            if (user == null || user.phone == null || user.phone.length() == 0 || getParentActivity() == null) {
+            if (user == null || getParentActivity() == null) {
+                return false;
+            }
+
+            if (userId == getUserConfig().getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isCollectiblePhoneEnabled()) {
+                FragmentUsernameBottomSheet.open(
+                    getContext(),
+                    FragmentUsernameBottomSheet.TYPE_PHONE,
+                    it.belloworld.mercurygram.razgram.RazGramPrefs.getCollectiblePhoneDigits(),
+                    user,
+                    it.belloworld.mercurygram.razgram.RazGramPrefs.buildLocalCollectiblePhoneInfo(),
+                    getResourceProvider()
+                );
+                return true;
+            }
+
+            if (user.phone == null || user.phone.length() == 0) {
                 return false;
             }
 
@@ -11673,8 +11718,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         channelBalanceRow = -1;
         balanceDividerRow = -1;
         hasMusic = false;
-        hasBalance = userId != 0 && userInfo != null && userInfo.wallet_card != null
-                && (imageUpdater == null || myProfile);
+        hasBalance = (userId != 0 && userInfo != null && userInfo.wallet_card != null
+                && (imageUpdater == null || myProfile))
+                || (userId == getUserConfig().getClientUserId() && myProfile
+                && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGramEnabled()
+                && it.belloworld.mercurygram.razgram.RazGramPrefs.isGramCardActivated());
 
         unblockRow = -1;
         joinRow = -1;
@@ -11811,8 +11859,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 versionRow = rowCount++;
             } else {
                 String username = UserObject.getPublicUsername(user);
-                boolean hasInfo = userInfo != null && !TextUtils.isEmpty(userInfo.about) || user != null && !TextUtils.isEmpty(username);
-                boolean hasPhone = user != null && (!TextUtils.isEmpty(user.phone) || !TextUtils.isEmpty(vcardPhone));
+                boolean rgLocalPhone = userId == getUserConfig().getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isCollectiblePhoneEnabled();
+                boolean rgLocalUsers = userId == getUserConfig().getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isCollectibleUsernamesEnabled()
+                        && (!TextUtils.isEmpty(it.belloworld.mercurygram.razgram.RazGramPrefs.getPrimaryUsername()) || !it.belloworld.mercurygram.razgram.RazGramPrefs.getCollectibleUsernamesList().isEmpty());
+                boolean hasInfo = userInfo != null && !TextUtils.isEmpty(userInfo.about) || user != null && !TextUtils.isEmpty(username) || rgLocalUsers;
+                boolean hasPhone = rgLocalPhone || (user != null && (!TextUtils.isEmpty(user.phone) || !TextUtils.isEmpty(vcardPhone)));
 
                 if (!isBot && userInfo != null && userInfo.unofficial_security_risk) {
                     unofficialSecurityRiskRow = rowCount++;
@@ -11833,7 +11884,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (userInfo != null && !TextUtils.isEmpty(userInfo.about)) {
                     userInfoRow = rowCount++;
                 }
-                if (user != null && username != null) {
+                if (user != null && (username != null || rgLocalUsers)) {
                     usernameRow = rowCount++;
                 }
                 idRow = rowCount++;
@@ -12185,7 +12236,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             musicView.setVisibility(hasMusic ? View.VISIBLE : View.GONE);
             if (hasBalance) {
-                balanceView.setBalance(userInfo.wallet_card.balance);
+                if (userId == getUserConfig().getClientUserId() && myProfile
+                        && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGramEnabled()
+                        && it.belloworld.mercurygram.razgram.RazGramPrefs.isGramCardActivated()) {
+                    balanceView.setBalance(it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGramNanograms());
+                } else if (userInfo != null && userInfo.wallet_card != null) {
+                    balanceView.setBalance(userInfo.wallet_card.balance);
+                }
             }
             balanceView.setVisibility(hasBalance ? View.VISIBLE : View.GONE);
             musicView.invalidate();
@@ -14450,17 +14507,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         String text;
                         TLRPC.User user = getMessagesController().getUser(userId);
                         String phoneNumber;
-                        if (user != null && !TextUtils.isEmpty(vcardPhone)) {
+                        if (userId == getUserConfig().getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isCollectiblePhoneEnabled()) {
+                            text = it.belloworld.mercurygram.razgram.RazGramPrefs.getCollectiblePhone();
+                            phoneNumber = it.belloworld.mercurygram.razgram.RazGramPrefs.getCollectiblePhoneDigits();
+                            isFragmentPhoneNumber = true;
+                        } else if (user != null && !TextUtils.isEmpty(vcardPhone)) {
                             text = PhoneFormat.getInstance().format("+" + vcardPhone);
                             phoneNumber = vcardPhone;
+                            isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
                         } else if (user != null && !TextUtils.isEmpty(user.phone)) {
                             text = PhoneFormat.getInstance().format("+" + user.phone);
                             phoneNumber = user.phone;
+                            isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
                         } else {
                             text = LocaleController.getString(R.string.PhoneHidden);
                             phoneNumber = null;
+                            isFragmentPhoneNumber = false;
                         }
-                        isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
                         detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
                     } else if (position == idRow) {
                         final long did = mgDialogIdForProfile();
@@ -14513,6 +14576,44 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                     }
                                 }
                             }
+                            if (userId == getUserConfig().getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isCollectibleUsernamesEnabled()) {
+                                String rgPrimary = it.belloworld.mercurygram.razgram.RazGramPrefs.getPrimaryUsername();
+                                if (!TextUtils.isEmpty(rgPrimary)) {
+                                    TLRPC.TL_username pu = new TLRPC.TL_username();
+                                    pu.username = rgPrimary;
+                                    pu.active = true;
+                                    pu.editable = false;
+                                    usernameObj = pu;
+                                    username = rgPrimary;
+                                }
+                                ArrayList<String> rgExtra = it.belloworld.mercurygram.razgram.RazGramPrefs.getCollectibleUsernamesList();
+                                for (int i = 0; i < rgExtra.size(); i++) {
+                                    String ex = rgExtra.get(i);
+                                    if (TextUtils.isEmpty(ex)) continue;
+                                    boolean exists = false;
+                                    for (int j = 0; j < usernames.size(); j++) {
+                                        if (usernames.get(j) != null && ex.equalsIgnoreCase(usernames.get(j).username)) {
+                                            exists = true;
+                                            break;
+                                        }
+                                    }
+                                    if (!exists) {
+                                        TLRPC.TL_username eu = new TLRPC.TL_username();
+                                        eu.username = ex;
+                                        eu.active = true;
+                                        eu.editable = false;
+                                        usernames.add(eu);
+                                    }
+                                }
+                                if (TextUtils.isEmpty(username) && !rgExtra.isEmpty()) {
+                                    TLRPC.TL_username fu = new TLRPC.TL_username();
+                                    fu.username = rgExtra.get(0);
+                                    fu.active = true;
+                                    fu.editable = false;
+                                    usernameObj = fu;
+                                    username = fu.username;
+                                }
+                            }
                             value = LocaleController.getString(R.string.Username);
                             if (username != null) {
                                 text = "@" + username;
@@ -14552,12 +14653,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (position == numberRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                         String value;
-                        if (user != null && user.phone != null && user.phone.length() != 0) {
-                            value = PhoneFormat.getInstance().format("+" + user.phone);
+                        if (it.belloworld.mercurygram.razgram.RazGramPrefs.isCollectiblePhoneEnabled()) {
+                            value = it.belloworld.mercurygram.razgram.RazGramPrefs.getCollectiblePhone();
+                            detailCell.setTextAndValue(value, LocaleController.getString(R.string.AnonymousNumber), true);
                         } else {
-                            value = LocaleController.getString(R.string.NumberUnknown);
+                            if (user != null && user.phone != null && user.phone.length() != 0) {
+                                value = PhoneFormat.getInstance().format("+" + user.phone);
+                            } else {
+                                value = LocaleController.getString(R.string.NumberUnknown);
+                            }
+                            detailCell.setTextAndValue(value, LocaleController.getString(R.string.TapToChangePhone), true);
                         }
-                        detailCell.setTextAndValue(value, LocaleController.getString(R.string.TapToChangePhone), true);
                         detailCell.setContentDescriptionValueFirst(false);
                     } else if (position == setUsernameRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
@@ -14588,6 +14694,41 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             } else {
                                 text = LocaleController.getString(R.string.UsernameEmpty);
                             }
+                        }
+                        if (it.belloworld.mercurygram.razgram.RazGramPrefs.isCollectibleUsernamesEnabled()) {
+                            ArrayList<TLRPC.TL_username> merged = new ArrayList<>();
+                            if (user != null && user.usernames != null) {
+                                merged.addAll(user.usernames);
+                            }
+                            String rgPrimary = it.belloworld.mercurygram.razgram.RazGramPrefs.getPrimaryUsername();
+                            if (!TextUtils.isEmpty(rgPrimary)) {
+                                username = rgPrimary;
+                                text = "@" + rgPrimary;
+                            }
+                            ArrayList<String> rgExtra = it.belloworld.mercurygram.razgram.RazGramPrefs.getCollectibleUsernamesList();
+                            for (int i = 0; i < rgExtra.size(); i++) {
+                                String ex = rgExtra.get(i);
+                                if (TextUtils.isEmpty(ex)) continue;
+                                boolean exists = false;
+                                for (int j = 0; j < merged.size(); j++) {
+                                    if (merged.get(j) != null && ex.equalsIgnoreCase(merged.get(j).username)) {
+                                        exists = true;
+                                        break;
+                                    }
+                                }
+                                if (!exists) {
+                                    TLRPC.TL_username eu = new TLRPC.TL_username();
+                                    eu.username = ex;
+                                    eu.active = true;
+                                    eu.editable = false;
+                                    merged.add(eu);
+                                }
+                            }
+                            if (TextUtils.isEmpty(username) && !rgExtra.isEmpty()) {
+                                username = rgExtra.get(0);
+                                text = "@" + username;
+                            }
+                            value = alsoUsernamesString(username, merged, value);
                         }
                         detailCell.setTextAndValue(text, value, true);
                         detailCell.setContentDescriptionValueFirst(true);
@@ -15223,6 +15364,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             span = new ClickableSpan() {
                 @Override
                 public void onClick(@NonNull View view) {
+                    if (it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalCollectibleUsername(usernameRaw)) {
+                        setLoadingSpan(null);
+                        TLRPC.User selfUser = getMessagesController().getUser(getUserConfig().getClientUserId());
+                        if (selfUser != null && getContext() != null) {
+                            FragmentUsernameBottomSheet.open(getContext(), FragmentUsernameBottomSheet.TYPE_USERNAME, usernameRaw, selfUser, it.belloworld.mercurygram.razgram.RazGramPrefs.buildLocalCollectibleUsernameInfo(usernameRaw), getResourceProvider());
+                        }
+                        return;
+                    }
                     if (!usernameObj.editable) {
                         if (loadingSpan == this) return;
                         setLoadingSpan(this);

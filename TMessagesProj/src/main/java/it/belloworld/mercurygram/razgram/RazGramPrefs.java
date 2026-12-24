@@ -93,6 +93,19 @@ public final class RazGramPrefs {
     private static final String KEY_LOCAL_BIZ_INTRO_TL = "rg_biz_intro_tl";
     private static final String KEY_LOCAL_GRAM_ENABLED = "rg_local_gram_enabled";
     private static final String KEY_LOCAL_GRAM_COUNT = "rg_local_gram_count";
+    private static final String KEY_GRAM_CARD_ACTIVATED = "rg_gram_card_activated";
+    private static final String KEY_GRAM_CARD_THEME = "rg_gram_card_theme";
+    private static final String KEY_COLLECTIBLE_PHONE_ENABLED = "rg_collectible_phone_enabled";
+    private static final String KEY_COLLECTIBLE_PHONE = "rg_collectible_phone";
+    private static final String KEY_COLLECTIBLE_PHONE_DATE = "rg_collectible_phone_date";
+    private static final String KEY_COLLECTIBLE_PHONE_TON = "rg_collectible_phone_ton";
+    private static final String KEY_COLLECTIBLE_PHONE_USD = "rg_collectible_phone_usd";
+    private static final String KEY_COLLECTIBLE_USERNAMES_ENABLED = "rg_collectible_usernames_enabled";
+    private static final String KEY_PRIMARY_USERNAME = "rg_primary_username";
+    private static final String KEY_COLLECTIBLE_USERNAMES = "rg_collectible_usernames";
+    private static final String KEY_COLLECTIBLE_USERNAMES_DATE = "rg_collectible_usernames_date";
+    private static final String KEY_COLLECTIBLE_USERNAMES_TON = "rg_collectible_usernames_ton";
+    private static final String KEY_COLLECTIBLE_USERNAMES_USD = "rg_collectible_usernames_usd";
 
     public static final long LOCAL_SAVED_ID_BASE = -1_000_000_000L;
     public static final String LOCAL_TX_PREFIX = "rg_local_";
@@ -116,6 +129,13 @@ public final class RazGramPrefs {
     private static volatile Long cachedLocalStarsCount;
     private static volatile Boolean cachedLocalGramEnabled;
     private static volatile Double cachedLocalGramCount;
+    private static volatile Boolean cachedGramCardActivated;
+    private static volatile Integer cachedGramCardTheme;
+    private static volatile Boolean cachedCollectiblePhoneEnabled;
+    private static volatile String cachedCollectiblePhone;
+    private static volatile Boolean cachedCollectibleUsernamesEnabled;
+    private static volatile String cachedPrimaryUsername;
+    private static volatile String cachedCollectibleUsernames;
     private static volatile Boolean cachedLocalGiftsEnabled;
     private static volatile ArrayList<TL_stars.SavedStarGift> cachedLocalGifts;
     private static volatile ArrayList<TL_stars.StarsTransaction> cachedLocalTransactions;
@@ -147,6 +167,13 @@ public final class RazGramPrefs {
                     getLocalStarsCount();
                     isLocalGramEnabled();
                     getLocalGramCount();
+                    isGramCardActivated();
+                    getGramCardTheme();
+                    isCollectiblePhoneEnabled();
+                    getCollectiblePhone();
+                    isCollectibleUsernamesEnabled();
+                    getPrimaryUsername();
+                    getCollectibleUsernamesRaw();
                     isLocalGiftsEnabled();
                     getLocalSavedGifts();
                     getLocalEmojiStatus();
@@ -474,14 +501,123 @@ public final class RazGramPrefs {
         putBool(KEY_LOCAL_GRAM_ENABLED, value);
     }
 
+    public static boolean isGramCardActivated() {
+        Boolean c = cachedGramCardActivated;
+        if (c == null) {
+            c = getBool(KEY_GRAM_CARD_ACTIVATED, true);
+            cachedGramCardActivated = c;
+        }
+        return c;
+    }
+
+    public static void setGramCardActivated(boolean value) {
+        cachedGramCardActivated = value;
+        putBool(KEY_GRAM_CARD_ACTIVATED, value);
+    }
+
+    public static final int GRAM_THEME_BLUE = 0;
+    public static final int GRAM_THEME_BLACK = 1;
+    public static final int GRAM_THEME_RED = 2;
+    public static final int GRAM_THEME_GREEN = 3;
+    public static final int GRAM_THEME_GOLD = 4;
+    public static final int GRAM_THEME_PURPLE = 5;
+    public static final int GRAM_THEME_COUNT = 6;
+
+    public static int getGramCardTheme() {
+        Integer c = cachedGramCardTheme;
+        if (c == null) {
+            int val = 0;
+            try {
+                SharedPreferences p = prefs();
+                if (p != null) val = p.getInt(KEY_GRAM_CARD_THEME, 0);
+            } catch (Throwable ignored) {
+            }
+            if (val < 0 || val >= GRAM_THEME_COUNT) val = 0;
+            c = val;
+            cachedGramCardTheme = c;
+        }
+        return c;
+    }
+
+    public static void setGramCardTheme(int theme) {
+        int safe = ((theme % GRAM_THEME_COUNT) + GRAM_THEME_COUNT) % GRAM_THEME_COUNT;
+        cachedGramCardTheme = safe;
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putInt(KEY_GRAM_CARD_THEME, safe).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String getGramCardThemeLabel(int theme) {
+        switch (((theme % GRAM_THEME_COUNT) + GRAM_THEME_COUNT) % GRAM_THEME_COUNT) {
+            case GRAM_THEME_BLACK:
+                return LocaleController.getString(R.string.RazGramCardThemeBlack);
+            case GRAM_THEME_RED:
+                return LocaleController.getString(R.string.RazGramCardThemeRed);
+            case GRAM_THEME_GREEN:
+                return LocaleController.getString(R.string.RazGramCardThemeGreen);
+            case GRAM_THEME_GOLD:
+                return LocaleController.getString(R.string.RazGramCardThemeGold);
+            case GRAM_THEME_PURPLE:
+                return LocaleController.getString(R.string.RazGramCardThemePurple);
+            case GRAM_THEME_BLUE:
+            default:
+                return LocaleController.getString(R.string.RazGramCardThemeBlue);
+        }
+    }
+
+    public static TL_stars.starGiftAttributeBackdrop getGramCardThemeBackdrop(int theme) {
+        int idx = ((theme % GRAM_THEME_COUNT) + GRAM_THEME_COUNT) % GRAM_THEME_COUNT;
+        if (idx == GRAM_THEME_BLUE) {
+            return null; // stock Telegram metallic blue
+        }
+        TL_stars.starGiftAttributeBackdrop b = new TL_stars.starGiftAttributeBackdrop();
+        switch (idx) {
+            case GRAM_THEME_BLACK:
+                b.center_color = 0x3A3F47;
+                b.edge_color = 0x101318;
+                b.pattern_color = 0x8A93A2;
+                b.text_color = 0xD8DEE9;
+                break;
+            case GRAM_THEME_RED:
+                b.center_color = 0xE53935;
+                b.edge_color = 0x7A1118;
+                b.pattern_color = 0xFF8A80;
+                b.text_color = 0xFFD5D5;
+                break;
+            case GRAM_THEME_GREEN:
+                b.center_color = 0x1EA97C;
+                b.edge_color = 0x0A4A36;
+                b.pattern_color = 0x6EE7B7;
+                b.text_color = 0xD1FAE5;
+                break;
+            case GRAM_THEME_GOLD:
+                b.center_color = 0xD8A234;
+                b.edge_color = 0x6C4709;
+                b.pattern_color = 0xFFE082;
+                b.text_color = 0xFFF3C4;
+                break;
+            case GRAM_THEME_PURPLE:
+                b.center_color = 0x8B4AE2;
+                b.edge_color = 0x37156E;
+                b.pattern_color = 0xC4B5FD;
+                b.text_color = 0xEDE9FE;
+                break;
+            default:
+                return null;
+        }
+        return b;
+    }
+
     public static double getLocalGramCount() {
         Double c = cachedLocalGramCount;
         if (c == null) {
-            double val = 1000.0;
+            double val = 0.1;
             try {
                 SharedPreferences p = prefs();
                 if (p != null) {
-                    String s = p.getString(KEY_LOCAL_GRAM_COUNT, "1000");
+                    String s = p.getString(KEY_LOCAL_GRAM_COUNT, "0.1");
                     if (s != null && !s.isEmpty()) {
                         val = Math.max(0.0, Double.parseDouble(s.replace(',', '.')));
                     }
@@ -492,6 +628,34 @@ public final class RazGramPrefs {
             cachedLocalGramCount = c;
         }
         return c;
+    }
+
+    public static long getLocalGramNanograms() {
+        double g = getLocalGramCount();
+        if (Double.isNaN(g) || Double.isInfinite(g) || g <= 0) return 0L;
+        if (g > 9_000_000_000.0) return Long.MAX_VALUE / 2;
+        return Math.round(g * 1_000_000_000.0);
+    }
+
+    public static String getLocalWalletAddress(long userId) {
+        final String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        long seed = (userId ^ 0x5DEECE66DL) * 6364136223846793005L + 1442695040888963407L;
+        StringBuilder sb = new StringBuilder(48);
+        sb.append("UQ");
+        for (int i = 0; i < 46; i++) {
+            seed = seed * 6364136223846793005L + 1442695040888963407L;
+            int idx = (int) ((seed >>> 33) % alphabet.length());
+            if (idx < 0) idx += alphabet.length();
+            sb.append(alphabet.charAt(idx));
+        }
+        return sb.toString();
+    }
+
+    public static org.telegram.tgnet.tl.TL_wallet.card buildLocalWalletCard(long userId) {
+        org.telegram.tgnet.tl.TL_wallet.card card = new org.telegram.tgnet.tl.TL_wallet.card();
+        card.address = getLocalWalletAddress(userId);
+        card.balance = getLocalGramNanograms();
+        return card;
     }
 
     public static void setLocalGramCount(double count) {
@@ -513,10 +677,308 @@ public final class RazGramPrefs {
     }
 
     public static String formatGramAmount(double amount) {
-        if (Math.abs(amount - Math.rint(amount)) < 0.001) {
+        if (Math.abs(amount - Math.rint(amount)) < 0.0001) {
             return String.format(Locale.US, "%,.0f", amount);
         }
+        if (Math.abs(amount * 10 - Math.rint(amount * 10)) < 0.001) {
+            return String.format(Locale.US, "%,.1f", amount);
+        }
         return String.format(Locale.US, "%,.2f", amount);
+    }
+
+    // --- Local Collectible Phone (+888) ---
+    public static boolean isCollectiblePhoneEnabled() {
+        Boolean c = cachedCollectiblePhoneEnabled;
+        if (c == null) {
+            c = getBool(KEY_COLLECTIBLE_PHONE_ENABLED, false);
+            cachedCollectiblePhoneEnabled = c;
+        }
+        return c;
+    }
+
+    public static void setCollectiblePhoneEnabled(boolean value) {
+        cachedCollectiblePhoneEnabled = value;
+        putBool(KEY_COLLECTIBLE_PHONE_ENABLED, value);
+    }
+
+    public static String getCollectiblePhone() {
+        String c = cachedCollectiblePhone;
+        if (c == null) {
+            String val = "+888 8 9898989";
+            try {
+                SharedPreferences p = prefs();
+                if (p != null) {
+                    String s = p.getString(KEY_COLLECTIBLE_PHONE, "+888 8 9898989");
+                    if (s != null && !s.trim().isEmpty()) val = s.trim();
+                }
+            } catch (Throwable ignored) {
+            }
+            c = val;
+            cachedCollectiblePhone = c;
+        }
+        return c;
+    }
+
+    public static String getCollectiblePhoneDigits() {
+        String raw = getCollectiblePhone();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < raw.length(); i++) {
+            char ch = raw.charAt(i);
+            if (ch >= '0' && ch <= '9') sb.append(ch);
+        }
+        return sb.length() > 0 ? sb.toString() : "88889898989";
+    }
+
+    public static void setCollectiblePhone(String phone) {
+        String safe = phone == null || phone.trim().isEmpty() ? "+888 8 9898989" : phone.trim();
+        cachedCollectiblePhone = safe;
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putString(KEY_COLLECTIBLE_PHONE, safe).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static int getCollectiblePhoneDate() {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) return p.getInt(KEY_COLLECTIBLE_PHONE_DATE, 1715515200);
+        } catch (Throwable ignored) {
+        }
+        return 1715515200; // 2024-05-12
+    }
+
+    public static void setCollectiblePhoneDate(int epochSeconds) {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putInt(KEY_COLLECTIBLE_PHONE_DATE, Math.max(1, epochSeconds)).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static double getCollectiblePhoneTon() {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) {
+                String s = p.getString(KEY_COLLECTIBLE_PHONE_TON, "1500");
+                if (s != null && !s.isEmpty()) return Math.max(0.0, Double.parseDouble(s.replace(',', '.')));
+            }
+        } catch (Throwable ignored) {
+        }
+        return 1500.0;
+    }
+
+    public static void setCollectiblePhoneTon(double value) {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putString(KEY_COLLECTIBLE_PHONE_TON, String.valueOf(Math.max(0.0, value))).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static double getCollectiblePhoneUsd() {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) {
+                String s = p.getString(KEY_COLLECTIBLE_PHONE_USD, "9800");
+                if (s != null && !s.isEmpty()) return Math.max(0.0, Double.parseDouble(s.replace(',', '.')));
+            }
+        } catch (Throwable ignored) {
+        }
+        return 9800.0;
+    }
+
+    public static void setCollectiblePhoneUsd(double value) {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putString(KEY_COLLECTIBLE_PHONE_USD, String.valueOf(Math.max(0.0, value))).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static org.telegram.tgnet.tl.TL_fragment.TL_collectibleInfo buildLocalCollectiblePhoneInfo() {
+        org.telegram.tgnet.tl.TL_fragment.TL_collectibleInfo info = new org.telegram.tgnet.tl.TL_fragment.TL_collectibleInfo();
+        info.purchase_date = getCollectiblePhoneDate();
+        info.crypto_currency = "TON";
+        info.crypto_amount = Math.round(getCollectiblePhoneTon() * 1_000_000_000.0);
+        info.currency = "USD";
+        info.amount = Math.round(getCollectiblePhoneUsd() * 100.0);
+        info.url = "https://fragment.com/number/" + getCollectiblePhoneDigits();
+        return info;
+    }
+
+    // --- Local Collectible Usernames (@durov, @boss, etc.) ---
+    public static boolean isCollectibleUsernamesEnabled() {
+        Boolean c = cachedCollectibleUsernamesEnabled;
+        if (c == null) {
+            c = getBool(KEY_COLLECTIBLE_USERNAMES_ENABLED, false);
+            cachedCollectibleUsernamesEnabled = c;
+        }
+        return c;
+    }
+
+    public static void setCollectibleUsernamesEnabled(boolean value) {
+        cachedCollectibleUsernamesEnabled = value;
+        putBool(KEY_COLLECTIBLE_USERNAMES_ENABLED, value);
+    }
+
+    public static String getPrimaryUsername() {
+        String c = cachedPrimaryUsername;
+        if (c == null) {
+            String val = "";
+            try {
+                SharedPreferences p = prefs();
+                if (p != null) {
+                    String s = p.getString(KEY_PRIMARY_USERNAME, "");
+                    if (s != null) val = cleanUsername(s);
+                }
+            } catch (Throwable ignored) {
+            }
+            c = val;
+            cachedPrimaryUsername = c;
+        }
+        return c;
+    }
+
+    public static void setPrimaryUsername(String username) {
+        String safe = cleanUsername(username);
+        cachedPrimaryUsername = safe;
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putString(KEY_PRIMARY_USERNAME, safe).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String getCollectibleUsernamesRaw() {
+        String c = cachedCollectibleUsernames;
+        if (c == null) {
+            String val = "";
+            try {
+                SharedPreferences p = prefs();
+                if (p != null) {
+                    String s = p.getString(KEY_COLLECTIBLE_USERNAMES, "");
+                    if (s != null) val = s.trim();
+                }
+            } catch (Throwable ignored) {
+            }
+            c = val;
+            cachedCollectibleUsernames = c;
+        }
+        return c;
+    }
+
+    public static void setCollectibleUsernamesRaw(String raw) {
+        String safe = raw == null ? "" : raw.trim();
+        cachedCollectibleUsernames = safe;
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putString(KEY_COLLECTIBLE_USERNAMES, safe).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static ArrayList<String> getCollectibleUsernamesList() {
+        ArrayList<String> out = new ArrayList<>();
+        String raw = getCollectibleUsernamesRaw();
+        if (raw.isEmpty()) return out;
+        String[] parts = raw.split("[,;\\s]+");
+        for (String part : parts) {
+            String u = cleanUsername(part);
+            if (!u.isEmpty() && !out.contains(u)) {
+                out.add(u);
+            }
+        }
+        return out;
+    }
+
+    public static boolean isLocalCollectibleUsername(String username) {
+        if (!isCollectibleUsernamesEnabled() || username == null) return false;
+        String target = cleanUsername(username);
+        if (target.isEmpty()) return false;
+        String primary = getPrimaryUsername();
+        if (!primary.isEmpty() && primary.equalsIgnoreCase(target)) return true;
+        ArrayList<String> list = getCollectibleUsernamesList();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).equalsIgnoreCase(target)) return true;
+        }
+        return false;
+    }
+
+    private static String cleanUsername(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim();
+        while (s.startsWith("@")) s = s.substring(1);
+        return s.replaceAll("[^A-Za-z0-9_]", "");
+    }
+
+    public static int getCollectibleUsernamesDate() {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) return p.getInt(KEY_COLLECTIBLE_USERNAMES_DATE, 1718712000);
+        } catch (Throwable ignored) {
+        }
+        return 1718712000; // 2024-06-18
+    }
+
+    public static void setCollectibleUsernamesDate(int epochSeconds) {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putInt(KEY_COLLECTIBLE_USERNAMES_DATE, Math.max(1, epochSeconds)).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static double getCollectibleUsernamesTon() {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) {
+                String s = p.getString(KEY_COLLECTIBLE_USERNAMES_TON, "500");
+                if (s != null && !s.isEmpty()) return Math.max(0.0, Double.parseDouble(s.replace(',', '.')));
+            }
+        } catch (Throwable ignored) {
+        }
+        return 500.0;
+    }
+
+    public static void setCollectibleUsernamesTon(double value) {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putString(KEY_COLLECTIBLE_USERNAMES_TON, String.valueOf(Math.max(0.0, value))).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static double getCollectibleUsernamesUsd() {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) {
+                String s = p.getString(KEY_COLLECTIBLE_USERNAMES_USD, "3200");
+                if (s != null && !s.isEmpty()) return Math.max(0.0, Double.parseDouble(s.replace(',', '.')));
+            }
+        } catch (Throwable ignored) {
+        }
+        return 3200.0;
+    }
+
+    public static void setCollectibleUsernamesUsd(double value) {
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putString(KEY_COLLECTIBLE_USERNAMES_USD, String.valueOf(Math.max(0.0, value))).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static org.telegram.tgnet.tl.TL_fragment.TL_collectibleInfo buildLocalCollectibleUsernameInfo(String username) {
+        String clean = cleanUsername(username);
+        org.telegram.tgnet.tl.TL_fragment.TL_collectibleInfo info = new org.telegram.tgnet.tl.TL_fragment.TL_collectibleInfo();
+        info.purchase_date = getCollectibleUsernamesDate();
+        info.crypto_currency = "TON";
+        info.crypto_amount = Math.round(getCollectibleUsernamesTon() * 1_000_000_000.0);
+        info.currency = "USD";
+        info.amount = Math.round(getCollectibleUsernamesUsd() * 100.0);
+        info.url = "https://fragment.com/username/" + clean;
+        return info;
     }
 
     public static String extractNftSlug(String raw) {

@@ -2364,6 +2364,41 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             setWillNotDraw(false);
 
             imageLayout = new FrameLayout(context);
+            try {
+                final float density = context.getResources().getDisplayMetrics().density;
+                imageLayout.setCameraDistance(Math.max(1f, 4500f * density));
+                imageLayout.setOnTouchListener((v, event) -> {
+                    try {
+                        int action = event.getActionMasked();
+                        if (action == android.view.MotionEvent.ACTION_DOWN || action == android.view.MotionEvent.ACTION_MOVE) {
+                            float w = Math.max(1f, v.getWidth());
+                            float h = Math.max(1f, v.getHeight());
+                            float nx = (event.getX() - w * 0.5f) / (w * 0.5f);
+                            float ny = (event.getY() - h * 0.5f) / (h * 0.5f);
+                            nx = Math.max(-1f, Math.min(1f, nx));
+                            ny = Math.max(-1f, Math.min(1f, ny));
+                            v.setRotationY(nx * 16f);
+                            v.setRotationX(-ny * 14f);
+                            v.setTranslationX(nx * dp(6));
+                            v.setTranslationY(ny * dp(5));
+                            return true;
+                        } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
+                            v.animate()
+                                .rotationX(0f)
+                                .rotationY(0f)
+                                .translationX(0f)
+                                .translationY(0f)
+                                .setDuration(260)
+                                .setInterpolator(org.telegram.ui.Components.CubicBezierInterpolator.EASE_OUT_QUINT)
+                                .start();
+                            return true;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    return false;
+                });
+            } catch (Throwable ignored) {
+            }
             for (int i = 0; i < imageView.length; ++i) {
                 imageView[i] = new BackupImageView(context) {
                     @Override
@@ -5520,7 +5555,9 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 });
             }
             tableView.addRow(getString(R.string.StarsTransactionDate), LocaleController.formatString(R.string.formatDateAtTime, LocaleController.getInstance().getFormatterGiveawayCard().format(new Date(savedStarGift.date * 1000L)), LocaleController.getInstance().getFormatterDay().format(new Date(savedStarGift.date * 1000L))));
-            tableView.addRow(getString(R.string.Gift2Value), replaceStarsWithPlain(TextUtils.concat("⭐️ " + LocaleController.formatNumber(savedStarGift.gift.stars + savedStarGift.upgrade_stars, ','), " ", canConvert() && !refunded ? ButtonSpan.make(formatPluralStringComma("Gift2ButtonSell", (int) savedStarGift.convert_stars), this::convert, resourcesProvider) : ""), .8f));
+            if (savedStarGift.gift.stars + savedStarGift.upgrade_stars > 0) {
+                tableView.addRow(getString(R.string.Gift2Value), replaceStarsWithPlain(TextUtils.concat("⭐️ " + LocaleController.formatNumber(savedStarGift.gift.stars + savedStarGift.upgrade_stars, ','), " ", canConvert() && !refunded ? ButtonSpan.make(formatPluralStringComma("Gift2ButtonSell", (int) savedStarGift.convert_stars), this::convert, resourcesProvider) : ""), .8f));
+            }
             if (savedStarGift.gift.limited && !refunded) {
                 addAvailabilityRow(tableView, currentAccount, savedStarGift.gift, resourcesProvider);
             }

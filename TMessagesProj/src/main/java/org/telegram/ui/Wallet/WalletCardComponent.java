@@ -706,6 +706,12 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         };
     }
 
+    public void setUsdSubtitleText(CharSequence text) {
+        if (usdBalanceView != null && !TextUtils.isEmpty(text)) {
+            usdBalanceView.setText(text, false);
+        }
+    }
+
     public void setProfileCard(int account, TLRPC.User user, TL_wallet.card profileCard) {
         setCardHolder(UserObject.getUserName(user).toUpperCase(Locale.ROOT));
         if (!TextUtils.isEmpty(profileCard.address)) {

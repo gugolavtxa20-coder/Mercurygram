@@ -53,6 +53,7 @@ import it.belloworld.mercurygram.MgMessageHistory;
 import it.belloworld.mercurygram.MgUpdateChecker;
 import it.belloworld.mercurygram.push.MgEmbeddedFcmDistributor;
 import it.belloworld.mercurygram.razgram.RazGramPrefs;
+import it.belloworld.mercurygram.razgram.RazGramRareGiftsSheet;
 import it.belloworld.mercurygram.transcribe.MgWhisperModel;
 import it.belloworld.mercurygram.vault.MgVault;
 import it.belloworld.mercurygram.vault.MgVaultDialogs;
@@ -139,6 +140,10 @@ public class MercurygramSettingsActivity extends UniversalFragment {
     private static final int ID_RG_LOCAL_GRAM_ENABLED = 130;
     private static final int ID_RG_LOCAL_GRAM_COUNT = 131;
     private static final int ID_RG_RARE_GIFTS = 132;
+    private static final int ID_RG_COLLECTIBLE_PHONE_ENABLED = 133;
+    private static final int ID_RG_COLLECTIBLE_PHONE_EDIT = 134;
+    private static final int ID_RG_COLLECTIBLE_USERNAMES_ENABLED = 135;
+    private static final int ID_RG_COLLECTIBLE_USERNAMES_EDIT = 136;
 
     private static final String REPO_URL = "https://github.com/gugolavtxa20-coder/Mercurygram";
 
@@ -257,6 +262,27 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 .setChecked(RazGramPrefs.isLocalGramEnabled()));
         if (RazGramPrefs.isLocalGramEnabled()) {
             items.add(UItem.asCustom(ID_RG_GRAM_CARD, createGramWalletCard()));
+        }
+        items.add(UItem.asButtonCheck(ID_RG_COLLECTIBLE_PHONE_ENABLED,
+                        LocaleController.getString(R.string.RazGramCollectiblePhone),
+                        LocaleController.getString(R.string.RazGramCollectiblePhoneSub))
+                .setChecked(RazGramPrefs.isCollectiblePhoneEnabled()));
+        if (RazGramPrefs.isCollectiblePhoneEnabled()) {
+            items.add(UItem.asButton(ID_RG_COLLECTIBLE_PHONE_EDIT,
+                    R.drawable.menu_edit_price,
+                    LocaleController.getString(R.string.RazGramCollectiblePhoneEdit),
+                    RazGramPrefs.getCollectiblePhone()));
+        }
+        items.add(UItem.asButtonCheck(ID_RG_COLLECTIBLE_USERNAMES_ENABLED,
+                        LocaleController.getString(R.string.RazGramCollectibleUsernames),
+                        LocaleController.getString(R.string.RazGramCollectibleUsernamesSub))
+                .setChecked(RazGramPrefs.isCollectibleUsernamesEnabled()));
+        if (RazGramPrefs.isCollectibleUsernamesEnabled()) {
+            String primaryU = RazGramPrefs.getPrimaryUsername();
+            items.add(UItem.asButton(ID_RG_COLLECTIBLE_USERNAMES_EDIT,
+                    R.drawable.msg_mention,
+                    LocaleController.getString(R.string.RazGramCollectibleUsernamesEdit),
+                    primaryU.isEmpty() ? RazGramPrefs.getCollectibleUsernamesRaw() : "@" + primaryU));
         }
         items.add(UItem.asButtonCheck(ID_RG_LOCAL_PROFILE_ACCENT,
                         LocaleController.getString(R.string.RazGramLocalProfileAccent),
@@ -673,20 +699,37 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 break;
             case ID_RG_LOCAL_GRAM_ENABLED:
                 RazGramPrefs.setLocalGramEnabled(!RazGramPrefs.isLocalGramEnabled());
+                if (RazGramPrefs.isLocalGramEnabled()) {
+                    RazGramPrefs.setGramCardActivated(true);
+                }
                 refreshList();
                 break;
             case ID_RG_LOCAL_GRAM_COUNT:
                 showLocalGramCountDialog();
                 break;
+            case ID_RG_COLLECTIBLE_PHONE_ENABLED:
+                RazGramPrefs.setCollectiblePhoneEnabled(!RazGramPrefs.isCollectiblePhoneEnabled());
+                refreshList();
+                break;
+            case ID_RG_COLLECTIBLE_PHONE_EDIT:
+                showCollectiblePhoneSheet();
+                break;
+            case ID_RG_COLLECTIBLE_USERNAMES_ENABLED:
+                RazGramPrefs.setCollectibleUsernamesEnabled(!RazGramPrefs.isCollectibleUsernamesEnabled());
+                refreshList();
+                break;
+            case ID_RG_COLLECTIBLE_USERNAMES_EDIT:
+                showCollectibleUsernamesSheet();
+                break;
             case ID_RG_RARE_GIFTS:
-                showRareGiftsDialog();
+                RazGramRareGiftsSheet.show(getParentActivity(), currentAccount, getResourceProvider(), false, this::refreshList);
                 break;
             case ID_RG_LOCAL_GIFTS_ENABLED:
                 RazGramPrefs.setLocalGiftsEnabled(!RazGramPrefs.isLocalGiftsEnabled());
                 refreshList();
                 break;
             case ID_RG_LOCAL_GIFTS_MANAGE:
-                showLocalGiftsManagerDialog();
+                RazGramRareGiftsSheet.show(getParentActivity(), currentAccount, getResourceProvider(), true, this::refreshList);
                 break;
             case ID_RG_PROXY_TOGGLE:
                 handleQuickProxyToggle();
@@ -1061,79 +1104,159 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 .create());
     }
 
-    private void showLocalGiftsManagerDialog() {
+    private void showCollectiblePhoneSheet() {
         Context context = getParentActivity();
         if (context == null) return;
-        boolean dark = Theme.isCurrentThemeDark();
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8), AndroidUtilities.dp(20), AndroidUtilities.dp(8));
+        org.telegram.ui.ActionBar.BottomSheet sheet = new org.telegram.ui.ActionBar.BottomSheet(context, true, getResourceProvider());
+        sheet.fixNavigationBarKey(Theme.key_dialogBackground);
+        sheet.setBackgroundColor(0xFF0E141B);
 
-        ArrayList<org.telegram.tgnet.tl.TL_stars.SavedStarGift> gifts = RazGramPrefs.getLocalSavedGifts();
-        TextView listViewTxt = new TextView(context);
-        if (gifts.isEmpty()) {
-            listViewTxt.setText(LocaleController.getString(R.string.RazGramLocalGiftsEmpty));
-        } else {
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < gifts.size(); i++) {
-                org.telegram.tgnet.tl.TL_stars.SavedStarGift g = gifts.get(i);
-                if (i > 0) sb.append("\n");
-                String title = g.gift != null && g.gift.title != null && !g.gift.title.isEmpty()
-                        ? g.gift.title
-                        : "Gift #" + (i + 1);
-                long stars = g.gift != null ? g.gift.stars : 0L;
-                sb.append("• ").append(title).append(" (★ ").append(stars).append(")");
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(16), AndroidUtilities.dp(20), AndroidUtilities.dp(18));
+
+        TextView title = new TextView(context);
+        title.setText(LocaleController.getString(R.string.RazGramCollectiblePhone));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19);
+        title.setTypeface(AndroidUtilities.bold());
+        title.setTextColor(Color.WHITE);
+        box.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        EditText phoneEdit = makeDarkInput(context, LocaleController.getString(R.string.RazGramCollectiblePhoneHint), RazGramPrefs.getCollectiblePhone(), InputType.TYPE_CLASS_PHONE);
+        box.addView(phoneEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+        String curDate = sdf.format(new java.util.Date(RazGramPrefs.getCollectiblePhoneDate() * 1000L));
+        EditText dateEdit = makeDarkInput(context, LocaleController.getString(R.string.RazGramCollectibleDateHint), curDate, InputType.TYPE_CLASS_TEXT);
+        box.addView(dateEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        EditText tonEdit = makeDarkInput(context, LocaleController.getString(R.string.RazGramCollectibleTonHint), String.valueOf(RazGramPrefs.getCollectiblePhoneTon()), InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        box.addView(tonEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        EditText usdEdit = makeDarkInput(context, LocaleController.getString(R.string.RazGramCollectibleUsdHint), String.valueOf(RazGramPrefs.getCollectiblePhoneUsd()), InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        box.addView(usdEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+
+        TextView save = makeAccentPillButton(context, LocaleController.getString(R.string.OK));
+        save.setOnClickListener(v -> {
+            RazGramPrefs.setCollectiblePhone(phoneEdit.getText().toString());
+            try {
+                java.util.Date d = sdf.parse(dateEdit.getText().toString().trim());
+                if (d != null) RazGramPrefs.setCollectiblePhoneDate((int) (d.getTime() / 1000L));
+            } catch (Throwable ignored) {
             }
-            listViewTxt.setText(sb.toString());
-        }
-        listViewTxt.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-        listViewTxt.setTextColor(dark ? 0xFFF0E6D8 : RazGramPrefs.COLOR_CHARCOAL_OUTLINE);
-        root.addView(listViewTxt, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-
-        AtomicReference<Dialog> dialogRef = new AtomicReference<>();
-        TextView openNativeGiftsBtn = new TextView(context);
-        openNativeGiftsBtn.setText(LocaleController.getString(R.string.ProfileGiftsSend));
-        openNativeGiftsBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        openNativeGiftsBtn.setTypeface(AndroidUtilities.bold());
-        openNativeGiftsBtn.setTextColor(RazGramPrefs.getAccentTextColor());
-        openNativeGiftsBtn.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
-        openNativeGiftsBtn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
-        openNativeGiftsBtn.setOnClickListener(v -> {
-            Dialog d = dialogRef.get();
-            if (d != null) d.dismiss();
-            showDialog(new GiftSheet(context, currentAccount, getUserConfig().getClientUserId(), null, null));
+            try {
+                RazGramPrefs.setCollectiblePhoneTon(Double.parseDouble(tonEdit.getText().toString().trim().replace(',', '.')));
+            } catch (Throwable ignored) {
+            }
+            try {
+                RazGramPrefs.setCollectiblePhoneUsd(Double.parseDouble(usdEdit.getText().toString().trim().replace(',', '.')));
+            } catch (Throwable ignored) {
+            }
+            RazGramPrefs.setCollectiblePhoneEnabled(true);
+            refreshList();
+            sheet.dismiss();
         });
-        root.addView(openNativeGiftsBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        box.addView(save, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        sheet.setCustomView(box);
+        showDialog(sheet);
+    }
 
-        TextView openStarsBtn = new TextView(context);
-        openStarsBtn.setText(LocaleController.getString(R.string.TelegramStars));
-        openStarsBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        openStarsBtn.setTypeface(AndroidUtilities.bold());
-        openStarsBtn.setTextColor(RazGramPrefs.getAccentTextColor());
-        openStarsBtn.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
-        openStarsBtn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
-        openStarsBtn.setOnClickListener(v -> {
-            Dialog d = dialogRef.get();
-            if (d != null) d.dismiss();
-            presentFragment(new StarsIntroActivity());
+    private void showCollectibleUsernamesSheet() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        org.telegram.ui.ActionBar.BottomSheet sheet = new org.telegram.ui.ActionBar.BottomSheet(context, true, getResourceProvider());
+        sheet.fixNavigationBarKey(Theme.key_dialogBackground);
+        sheet.setBackgroundColor(0xFF0E141B);
+
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(16), AndroidUtilities.dp(20), AndroidUtilities.dp(18));
+
+        TextView title = new TextView(context);
+        title.setText(LocaleController.getString(R.string.RazGramCollectibleUsernames));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19);
+        title.setTypeface(AndroidUtilities.bold());
+        title.setTextColor(Color.WHITE);
+        box.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        EditText primaryEdit = makeDarkInput(context, LocaleController.getString(R.string.RazGramCollectiblePrimaryHint), RazGramPrefs.getPrimaryUsername(), InputType.TYPE_CLASS_TEXT);
+        box.addView(primaryEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        EditText extraEdit = makeDarkInput(context, LocaleController.getString(R.string.RazGramCollectibleExtraHint), RazGramPrefs.getCollectibleUsernamesRaw(), InputType.TYPE_CLASS_TEXT);
+        box.addView(extraEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+        String curDate = sdf.format(new java.util.Date(RazGramPrefs.getCollectibleUsernamesDate() * 1000L));
+        EditText dateEdit = makeDarkInput(context, LocaleController.getString(R.string.RazGramCollectibleDateHint), curDate, InputType.TYPE_CLASS_TEXT);
+        box.addView(dateEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        EditText tonEdit = makeDarkInput(context, LocaleController.getString(R.string.RazGramCollectibleTonHint), String.valueOf(RazGramPrefs.getCollectibleUsernamesTon()), InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        box.addView(tonEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        EditText usdEdit = makeDarkInput(context, LocaleController.getString(R.string.RazGramCollectibleUsdHint), String.valueOf(RazGramPrefs.getCollectibleUsernamesUsd()), InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        box.addView(usdEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+
+        TextView save = makeAccentPillButton(context, LocaleController.getString(R.string.OK));
+        save.setOnClickListener(v -> {
+            RazGramPrefs.setPrimaryUsername(primaryEdit.getText().toString());
+            RazGramPrefs.setCollectibleUsernamesRaw(extraEdit.getText().toString());
+            try {
+                java.util.Date d = sdf.parse(dateEdit.getText().toString().trim());
+                if (d != null) RazGramPrefs.setCollectibleUsernamesDate((int) (d.getTime() / 1000L));
+            } catch (Throwable ignored) {
+            }
+            try {
+                RazGramPrefs.setCollectibleUsernamesTon(Double.parseDouble(tonEdit.getText().toString().trim().replace(',', '.')));
+            } catch (Throwable ignored) {
+            }
+            try {
+                RazGramPrefs.setCollectibleUsernamesUsd(Double.parseDouble(usdEdit.getText().toString().trim().replace(',', '.')));
+            } catch (Throwable ignored) {
+            }
+            RazGramPrefs.setCollectibleUsernamesEnabled(true);
+            refreshList();
+            sheet.dismiss();
         });
-        root.addView(openStarsBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        box.addView(save, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        sheet.setCustomView(box);
+        showDialog(sheet);
+    }
 
-        AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(LocaleController.getString(R.string.RazGramLocalGiftsManageTitle))
-                .setView(root)
-                .setNegativeButton(LocaleController.getString(R.string.RazGramLocalGiftsClear), (d, w) -> {
-                    RazGramPrefs.clearLocalGifts();
-                    RazGramPrefs.clearLocalTransactions();
-                    StarsController.getInstance(currentAccount).invalidateProfileGifts(getUserConfig().getClientUserId());
-                    StarsController.getInstance(currentAccount).invalidateTransactions(true);
-                    getNotificationCenter().postNotificationName(NotificationCenter.starBalanceUpdated);
-                    refreshList();
-                })
-                .setPositiveButton(LocaleController.getString(R.string.OK), null)
-                .create();
-        dialogRef.set(dialog);
-        showDialog(dialog);
+    private static EditText makeDarkInput(Context context, String hint, String value, int inputType) {
+        EditText edit = new EditText(context);
+        edit.setInputType(inputType);
+        edit.setHint(hint);
+        edit.setHintTextColor(0x66FFFFFF);
+        edit.setTextColor(Color.WHITE);
+        edit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        edit.setSingleLine(true);
+        edit.setText(value != null ? value : "");
+        edit.setSelection(edit.getText().length());
+        edit.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(11), AndroidUtilities.dp(14), AndroidUtilities.dp(11));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF16202B);
+        bg.setCornerRadius(AndroidUtilities.dp(14));
+        bg.setStroke(AndroidUtilities.dp(1), 0x1AFFFFFF);
+        edit.setBackground(bg);
+        return edit;
+    }
+
+    private static TextView makeAccentPillButton(Context context, String label) {
+        TextView btn = new TextView(context);
+        btn.setText(label);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        btn.setTypeface(AndroidUtilities.bold());
+        btn.setTextColor(Color.WHITE);
+        btn.setGravity(Gravity.CENTER);
+        btn.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(13), AndroidUtilities.dp(16), AndroidUtilities.dp(13));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF29A9EB);
+        bg.setCornerRadius(AndroidUtilities.dp(18));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(AndroidUtilities.dp(18));
+        btn.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44FFFFFF), bg, mask));
+        return btn;
     }
 
     private View createGramWalletCard() {
@@ -1144,11 +1267,32 @@ public class MercurygramSettingsActivity extends UniversalFragment {
         FrameLayout wrapper = new FrameLayout(context);
         wrapper.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(6), AndroidUtilities.dp(16), AndroidUtilities.dp(6));
 
-        GradientDrawable cardBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF1F7AE0, 0xFF1554B0, 0xFF0E397A}
-        );
-        cardBg.setCornerRadius(AndroidUtilities.dp(18));
+        int themeIdx = RazGramPrefs.getGramCardTheme();
+        int[] colors;
+        switch (themeIdx) {
+            case RazGramPrefs.GRAM_THEME_BLACK:
+                colors = new int[]{0xFF3A3F47, 0xFF1D2229, 0xFF101318};
+                break;
+            case RazGramPrefs.GRAM_THEME_RED:
+                colors = new int[]{0xFFE53935, 0xFFB01C22, 0xFF7A1118};
+                break;
+            case RazGramPrefs.GRAM_THEME_GREEN:
+                colors = new int[]{0xFF1EA97C, 0xFF127555, 0xFF0A4A36};
+                break;
+            case RazGramPrefs.GRAM_THEME_GOLD:
+                colors = new int[]{0xFFD8A234, 0xFFA27219, 0xFF6C4709};
+                break;
+            case RazGramPrefs.GRAM_THEME_PURPLE:
+                colors = new int[]{0xFF8B4AE2, 0xFF5D2DA3, 0xFF37156E};
+                break;
+            case RazGramPrefs.GRAM_THEME_BLUE:
+            default:
+                colors = new int[]{0xFF1F7AE0, 0xFF1554B0, 0xFF0E397A};
+                break;
+        }
+        GradientDrawable cardBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+        cardBg.setCornerRadius(AndroidUtilities.dp(20));
+        cardBg.setStroke(AndroidUtilities.dp(1), 0x33FFFFFF);
 
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -1166,9 +1310,25 @@ public class MercurygramSettingsActivity extends UniversalFragment {
         title.setTextColor(0xDDFFFFFF);
         topRow.addView(title, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
+        TextView styleBtn = new TextView(context);
+        styleBtn.setText(LocaleController.getString(R.string.RazGramCardChangeStyle));
+        styleBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        styleBtn.setTypeface(AndroidUtilities.bold());
+        styleBtn.setTextColor(Color.WHITE);
+        styleBtn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5), AndroidUtilities.dp(10), AndroidUtilities.dp(5));
+        GradientDrawable styleBg = new GradientDrawable();
+        styleBg.setColor(0x2BFFFFFF);
+        styleBg.setCornerRadius(AndroidUtilities.dp(10));
+        styleBtn.setBackground(styleBg);
+        styleBtn.setOnClickListener(v -> {
+            RazGramPrefs.setGramCardTheme((RazGramPrefs.getGramCardTheme() + 1) % RazGramPrefs.GRAM_THEME_COUNT);
+            refreshList();
+        });
+        topRow.addView(styleBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 6, 0));
+
         TextView editBtn = new TextView(context);
         editBtn.setText(LocaleController.getString(R.string.RazGramLocalGramEdit));
-        editBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        editBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         editBtn.setTypeface(AndroidUtilities.bold());
         editBtn.setTextColor(Color.WHITE);
         editBtn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5), AndroidUtilities.dp(10), AndroidUtilities.dp(5));
@@ -1189,7 +1349,7 @@ public class MercurygramSettingsActivity extends UniversalFragment {
         card.addView(balanceView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
 
         TextView sub = new TextView(context);
-        sub.setText(LocaleController.getString(R.string.RazGramLocalGramCardSub));
+        sub.setText(RazGramPrefs.getGramCardThemeLabel(themeIdx) + " · " + LocaleController.getString(R.string.RazGramLocalGramCardSub));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         sub.setTextColor(0xB3FFFFFF);
         card.addView(sub, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
@@ -1202,181 +1362,74 @@ public class MercurygramSettingsActivity extends UniversalFragment {
     private void showLocalGramCountDialog() {
         Context context = getParentActivity();
         if (context == null) return;
-        EditText edit = new EditText(context);
-        edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        edit.setText(String.valueOf(RazGramPrefs.getLocalGramCount()));
-        edit.setSelection(edit.getText().length());
-        FrameLayout wrap = new FrameLayout(context);
-        wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), 0);
-        wrap.addView(edit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        showDialog(new AlertDialog.Builder(context)
-                .setTitle(LocaleController.getString(R.string.RazGramLocalGramDialogTitle))
-                .setView(wrap)
-                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .setPositiveButton(LocaleController.getString(R.string.OK), (d, w) -> {
-                    try {
-                        String raw = edit.getText().toString().trim().replace(',', '.');
-                        double v = Double.parseDouble(raw);
-                        RazGramPrefs.setLocalGramCount(v);
-                        RazGramPrefs.setLocalGramEnabled(true);
-                        refreshList();
-                    } catch (NumberFormatException ignored) {
-                    }
-                })
-                .create());
-    }
+        org.telegram.ui.ActionBar.BottomSheet sheet = new org.telegram.ui.ActionBar.BottomSheet(context, true, getResourceProvider());
+        sheet.fixNavigationBarKey(Theme.key_dialogBackground);
+        sheet.setBackgroundColor(0xFF0E141B);
 
-    private void showRareGiftsDialog() {
-        Context context = getParentActivity();
-        if (context == null) return;
-        boolean dark = Theme.isCurrentThemeDark();
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8), AndroidUtilities.dp(20), AndroidUtilities.dp(8));
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(16), AndroidUtilities.dp(20), AndroidUtilities.dp(18));
 
-        EditText slugEdit = new EditText(context);
-        slugEdit.setHint(LocaleController.getString(R.string.RazGramRareGiftsByLinkHint));
-        slugEdit.setSingleLine(true);
-        root.addView(slugEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+        TextView title = new TextView(context);
+        title.setText(LocaleController.getString(R.string.RazGramLocalGramDialogTitle));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19);
+        title.setTypeface(AndroidUtilities.bold());
+        title.setTextColor(Color.WHITE);
+        box.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
-        TextView presetsHeader = new TextView(context);
-        presetsHeader.setText(LocaleController.getString(R.string.RazGramRareGiftsPresets));
-        presetsHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        presetsHeader.setTypeface(AndroidUtilities.bold());
-        presetsHeader.setTextColor(RazGramPrefs.getAccentTextColor());
-        root.addView(presetsHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 6));
+        EditText edit = makeDarkInput(context, "0.1", String.valueOf(RazGramPrefs.getLocalGramCount()),
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        box.addView(edit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
-        final AtomicReference<Dialog> dialogRef = new AtomicReference<>();
-        String[][] presets = new String[][]{
-                {"Plush Pepe", "PlushPepe-1"},
-                {"Durov's Cap", "DurovsCap-1"},
-                {"Heart Locket", "HeartLocket-1"},
-                {"Precious Peach", "PreciousPeach-1"},
-                {"Signet Ring", "SignetRing-1"},
-                {"Vintage Cigar", "VintageCigar-1"},
-                {"Scared Cat", "ScaredCat-1"},
-                {"Kissed Frog", "KissedFrog-1"}
-        };
-        for (String[] preset : presets) {
-            final String presetSlug = preset[1];
-            TextView row = new TextView(context);
-            row.setText("◆  " + preset[0] + "  (t.me/nft/" + presetSlug + ")");
-            row.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            row.setTextColor(dark ? 0xFFF0E6D8 : RazGramPrefs.COLOR_CHARCOAL_OUTLINE);
-            row.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(8), AndroidUtilities.dp(10), AndroidUtilities.dp(8));
-            row.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
-            row.setOnClickListener(v -> {
-                Dialog d = dialogRef.get();
-                if (d != null) d.dismiss();
-                fetchAndAddRareGift(presetSlug);
-            });
-            root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        }
-
-        AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(LocaleController.getString(R.string.RazGramRareGiftsTitle))
-                .setView(root)
-                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .setPositiveButton(LocaleController.getString(R.string.RazGramRareGiftsByLink), (d, w) -> {
-                    String slug = RazGramPrefs.extractNftSlug(slugEdit.getText().toString());
-                    if (!slug.isEmpty()) {
-                        fetchAndAddRareGift(slug);
-                    }
-                })
-                .create();
-        dialogRef.set(dialog);
-        showDialog(dialog);
-    }
-
-    private void fetchAndAddRareGift(String rawSlug) {
-        final Context context = getParentActivity();
-        final String slug = RazGramPrefs.extractNftSlug(rawSlug);
-        if (context == null || slug.isEmpty()) {
-            return;
-        }
-        final AlertDialog progress = new AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER);
-        progress.setMessage(LocaleController.getString(R.string.RazGramRareGiftsLoading));
-        progress.setCancelable(true);
-        try {
-            progress.show();
-        } catch (Throwable ignored) {
-        }
-        org.telegram.tgnet.tl.TL_stars.getUniqueStarGift req = new org.telegram.tgnet.tl.TL_stars.getUniqueStarGift();
-        req.slug = slug;
-        ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-            try {
-                progress.dismiss();
-            } catch (Throwable ignored) {
-            }
-            if (getParentActivity() == null) {
-                return;
-            }
-            if (res instanceof org.telegram.tgnet.tl.TL_stars.TL_payments_uniqueStarGift) {
-                org.telegram.tgnet.tl.TL_stars.TL_payments_uniqueStarGift resp =
-                        (org.telegram.tgnet.tl.TL_stars.TL_payments_uniqueStarGift) res;
-                if (resp.gift != null) {
-                    showAddRareGiftConfirmDialog(resp.gift);
-                    return;
+        LinearLayout quickRow = new LinearLayout(context);
+        quickRow.setOrientation(LinearLayout.HORIZONTAL);
+        double[] deltas = new double[]{0.1, 1.0, 10.0, 100.0};
+        String[] labels = new String[]{"+0.1", "+1", "+10", "+100"};
+        for (int i = 0; i < deltas.length; i++) {
+            final double delta = deltas[i];
+            TextView chip = new TextView(context);
+            chip.setText(labels[i]);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            chip.setTypeface(AndroidUtilities.bold());
+            chip.setTextColor(0xFF5AC8FA);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(8), AndroidUtilities.dp(10), AndroidUtilities.dp(8));
+            GradientDrawable chipBg = new GradientDrawable();
+            chipBg.setColor(0xFF1A2A3A);
+            chipBg.setCornerRadius(AndroidUtilities.dp(14));
+            chipBg.setStroke(AndroidUtilities.dp(1), 0x3329A9EB);
+            chip.setBackground(chipBg);
+            chip.setOnClickListener(v -> {
+                double cur = RazGramPrefs.getLocalGramCount();
+                try {
+                    String raw = edit.getText().toString().trim().replace(',', '.');
+                    if (!raw.isEmpty()) cur = Math.max(0.0, Double.parseDouble(raw));
+                } catch (NumberFormatException ignored) {
                 }
+                double next = Math.round((cur + delta) * 1000.0) / 1000.0;
+                edit.setText(String.valueOf(next));
+                edit.setSelection(edit.getText().length());
+            });
+            quickRow.addView(chip, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, i == 0 ? 0 : 6, 0, 0, 0));
+        }
+        box.addView(quickRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+
+        TextView save = makeAccentPillButton(context, LocaleController.getString(R.string.OK));
+        save.setOnClickListener(v -> {
+            try {
+                String raw = edit.getText().toString().trim().replace(',', '.');
+                double val = Double.parseDouble(raw);
+                RazGramPrefs.setLocalGramCount(val);
+                RazGramPrefs.setLocalGramEnabled(true);
+                RazGramPrefs.setGramCardActivated(true);
+                refreshList();
+            } catch (NumberFormatException ignored) {
             }
-            Toast.makeText(getParentActivity(), LocaleController.getString(R.string.RazGramRareGiftsNotFound), Toast.LENGTH_SHORT).show();
-        }));
-    }
-
-    private void showAddRareGiftConfirmDialog(final org.telegram.tgnet.tl.TL_stars.StarGift gift) {
-        final Context context = getParentActivity();
-        if (context == null || gift == null) return;
-        final String title = (gift.title != null && !gift.title.isEmpty() ? gift.title : "NFT Gift")
-                + (gift.num > 0 ? " #" + gift.num : "");
-        final long selfId = getUserConfig().getClientUserId();
-        final long starCost = Math.max(0L, gift.getResellStars() > 0 ? gift.getResellStars() : gift.stars);
-        final double gramCost = starCost > 0 ? Math.max(1.0, Math.round(starCost / 10.0) / 10.0) : 10.0;
-
-        EditText numEdit = new EditText(context);
-        numEdit.setInputType(InputType.TYPE_CLASS_NUMBER);
-        numEdit.setText(String.valueOf(gift.num > 0 ? gift.num : 1));
-        numEdit.setSelection(numEdit.getText().length());
-        FrameLayout wrap = new FrameLayout(context);
-        wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), 0);
-        wrap.addView(numEdit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        showDialog(new AlertDialog.Builder(context)
-                .setTitle(title)
-                .setMessage(LocaleController.getString(R.string.RazGramGiftEditNumTitle))
-                .setView(wrap)
-                .setPositiveButton(LocaleController.getString(R.string.RazGramRareGiftsPayStars) + (starCost > 0 ? " (★ " + starCost + ")" : ""), (d, w) -> {
-                    int customNum = gift.num > 0 ? gift.num : 1;
-                    try {
-                        customNum = Integer.parseInt(numEdit.getText().toString().trim());
-                    } catch (NumberFormatException ignored) {
-                    }
-                    if (starCost > 0 && RazGramPrefs.getLocalStarsCount() >= starCost) {
-                        RazGramPrefs.setLocalStarsCount(RazGramPrefs.getLocalStarsCount() - starCost);
-                    }
-                    org.telegram.tgnet.tl.TL_stars.TL_savedStarGift saved = RazGramPrefs.addLocalRareGift(gift, selfId, customNum);
-                    if (saved != null) {
-                        StarsController.getInstance(currentAccount).invalidateProfileGifts(selfId);
-                        getNotificationCenter().postNotificationName(NotificationCenter.starBalanceUpdated);
-                        Toast.makeText(context, LocaleController.formatString(R.string.RazGramRareGiftsAdded, title), Toast.LENGTH_SHORT).show();
-                        refreshList();
-                    }
-                })
-                .setNeutralButton(LocaleController.getString(R.string.RazGramRareGiftsPayGram) + " (◆ " + RazGramPrefs.formatGramAmount(gramCost) + ")", (d, w) -> {
-                    int customNum = gift.num > 0 ? gift.num : 1;
-                    try {
-                        customNum = Integer.parseInt(numEdit.getText().toString().trim());
-                    } catch (NumberFormatException ignored) {
-                    }
-                    RazGramPrefs.spendLocalGram(gramCost);
-                    org.telegram.tgnet.tl.TL_stars.TL_savedStarGift saved = RazGramPrefs.addLocalRareGift(gift, selfId, customNum);
-                    if (saved != null) {
-                        StarsController.getInstance(currentAccount).invalidateProfileGifts(selfId);
-                        Toast.makeText(context, LocaleController.formatString(R.string.RazGramRareGiftsAdded, title), Toast.LENGTH_SHORT).show();
-                        refreshList();
-                    }
-                })
-                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .create());
+            sheet.dismiss();
+        });
+        box.addView(save, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        sheet.setCustomView(box);
+        showDialog(sheet);
     }
 
     private void showCustomAccentDialog() {
