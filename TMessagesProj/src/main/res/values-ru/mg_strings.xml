@@ -313,7 +313,7 @@
     <string name="RazGramHeroTagline">Кастомный клиент с характером кореллы</string>
     <string name="RazGramHeroBuildTag">Сборка %1$s</string>
 
-    <!-- Sections (AyuGram style) -->
+    <!-- Sections (RazGram style) -->
     <string name="RazGramSectionAppearance">Внешний вид и темы</string>
     <string name="RazGramSectionChatsFolders">Чаты и папки</string>
     <string name="RazGramSectionLocalPremium">Локальный Premium / визуал</string>
@@ -374,7 +374,7 @@
     <string name="RazGramAboutVersion">Версия</string>
     <string name="RazGramAboutBuildTag">Тег сборки (MG_BUILD_TAG)</string>
     <string name="RazGramAboutPackage">Идентификатор пакета</string>
-    <string name="RazGramAboutBasedOn">Основа: Mercurygram</string>
+    <string name="RazGramAboutBasedOn">Самостоятельный клиент RazGram</string>
     <string name="RazGramAboutBasedOnValue">Сохранены Папки, Vault, Tor и приватность</string>
     <string name="RazGramAboutSource">Репозиторий исходного кода</string>
     <string name="RazGramAboutFooter">RazGram — кастомный клиент для Android в тёплой палитре кореллы. Сетевые ссылки, API и синхронизация полностью совместимы.</string>

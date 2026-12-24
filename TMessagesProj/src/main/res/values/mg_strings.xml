@@ -313,7 +313,7 @@
     <string name="RazGramHeroTagline">Custom client with cockatiel spirit</string>
     <string name="RazGramHeroBuildTag">Build %1$s</string>
 
-    <!-- Sections (AyuGram style) -->
+    <!-- Sections (RazGram style) -->
     <string name="RazGramSectionAppearance">Appearance &amp; themes</string>
     <string name="RazGramSectionChatsFolders">Chats &amp; folders</string>
     <string name="RazGramSectionLocalPremium">Local Premium &amp; visuals</string>
@@ -374,7 +374,7 @@
     <string name="RazGramAboutVersion">Version</string>
     <string name="RazGramAboutBuildTag">Build tag (MG_BUILD_TAG)</string>
     <string name="RazGramAboutPackage">Package ID</string>
-    <string name="RazGramAboutBasedOn">Based on Mercurygram</string>
+    <string name="RazGramAboutBasedOn">RazGram</string>
     <string name="RazGramAboutBasedOnValue">Preserves Folders, Vault, Tor &amp; Privacy</string>
     <string name="RazGramAboutSource">Source repository</string>
     <string name="RazGramAboutFooter">RazGram is a custom Android client with warm cockatiel styling. Server-side links, APIs and sync remain compatible.</string>
