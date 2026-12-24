@@ -20787,7 +20787,8 @@ public class ChatActivity extends BaseFragment implements
                     CharSequence rgChatTitle = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
                             AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(user))),
                             currentAccount, user, true);
-                    avatarContainer.setTitle(rgChatTitle, user.scam, user.fake, user.verified, user.premium, user.emoji_status, animated);
+                    final boolean rgVerified = user.verified || (UserObject.isUserSelf(user) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalVerifiedBadge());
+                    avatarContainer.setTitle(rgChatTitle, user.scam, user.fake, rgVerified, user.premium, user.emoji_status, animated);
                 } else {
                     TLRPC.Chat chat = getMessagesController().getChat(-threadMessageId);
                     if (chat == null) chat = currentChat;
@@ -20865,7 +20866,8 @@ public class ChatActivity extends BaseFragment implements
                 it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(currentUser);
                 final TLRPC.EmojiStatus selfStatus = !titleEmojiStatusHidden && DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status) != 0 ? currentUser.emoji_status : null;
                 final boolean selfPremium = selfStatus != null && getMessagesController().isPremiumUser(currentUser);
-                avatarContainer.setTitle(LocaleController.getString(R.string.SavedMessages), false, false, false, false, selfPremium, selfStatus, animated);
+                final boolean selfVerified = it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalVerifiedBadge();
+                avatarContainer.setTitle(LocaleController.getString(R.string.SavedMessages), false, false, false, selfVerified, selfPremium, selfStatus, animated);
             } else if (!MessagesController.isSupportUser(currentUser) && getContactsController().contactsDict.get(currentUser.id) == null && (getContactsController().contactsDict.size() != 0 || !getContactsController().isLoadingContacts())) {
                 // a spam-marked chat shows the SPAM badge instead of the premium star and emoji status
                 final boolean spam = isSpamMarkedDialog();
@@ -20874,17 +20876,20 @@ public class ChatActivity extends BaseFragment implements
                 if (!TextUtils.isEmpty(currentUser.phone)) {
                     CharSequence title = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
                             PhoneFormat.getInstance().format("+" + currentUser.phone), currentAccount, currentUser, false);
-                    avatarContainer.setTitle(title, currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
+                    final boolean rgCurVer = currentUser.verified || (UserObject.isUserSelf(currentUser) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalVerifiedBadge());
+                    avatarContainer.setTitle(title, currentUser.scam, currentUser.fake, spam, rgCurVer, premium, emojiStatus, animated);
                 } else {
                     CharSequence title = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
                             AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(currentUser))), currentAccount, currentUser, false);
-                    avatarContainer.setTitle(title, currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
+                    final boolean rgCurVer = currentUser.verified || (UserObject.isUserSelf(currentUser) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalVerifiedBadge());
+                    avatarContainer.setTitle(title, currentUser.scam, currentUser.fake, spam, rgCurVer, premium, emojiStatus, animated);
                 }
             } else {
                 final boolean spam = isSpamMarkedDialog();
                 CharSequence title = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
                         AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(currentUser))), currentAccount, currentUser, false);
-                avatarContainer.setTitle(title, currentUser.scam, currentUser.fake, spam, currentUser.verified, !spam && getMessagesController().isPremiumUser(currentUser), !spam && !titleEmojiStatusHidden && !MessagesController.isSupportUser(currentUser) ? currentUser.emoji_status : null, animated);
+                final boolean rgCurVer = currentUser.verified || (UserObject.isUserSelf(currentUser) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalVerifiedBadge());
+                avatarContainer.setTitle(title, currentUser.scam, currentUser.fake, spam, rgCurVer, !spam && getMessagesController().isPremiumUser(currentUser), !spam && !titleEmojiStatusHidden && !MessagesController.isSupportUser(currentUser) ? currentUser.emoji_status : null, animated);
             }
         }
         setParentActivityTitle(avatarContainer.getTitleTextView().getText());

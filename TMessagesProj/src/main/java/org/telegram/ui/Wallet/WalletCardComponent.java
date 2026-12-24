@@ -706,6 +706,12 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         };
     }
 
+    public void setCustomBackgroundBitmap(android.graphics.Bitmap bmp) {
+        if (cardView instanceof WalletCard2DView) {
+            ((WalletCard2DView) cardView).setCustomBackgroundBitmap(bmp);
+        }
+    }
+
     public void setUsdSubtitleText(CharSequence text) {
         if (usdBalanceView != null && !TextUtils.isEmpty(text)) {
             usdBalanceView.setText(text, false);

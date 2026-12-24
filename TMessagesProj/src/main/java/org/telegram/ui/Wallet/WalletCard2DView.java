@@ -51,6 +51,13 @@ public class WalletCard2DView extends FrameLayout implements SensorEventListener
         cardSurface.invalidate();
     }
 
+    void setCustomBackgroundBitmap(android.graphics.Bitmap bmp) {
+        gradientSurface.customBgBitmap = bmp;
+        projectedCard.invalidate();
+        gradientSurface.invalidate();
+        cardSurface.invalidate();
+    }
+
     private WalletCard2DMaterial material;
     private int requestedCardIcon;
     private Runnable onMaterialReady;
@@ -696,14 +703,37 @@ public class WalletCard2DView extends FrameLayout implements SensorEventListener
 
     private final class GradientSurface extends View {
         private float[] style;
+        private android.graphics.Bitmap customBgBitmap;
+        private final android.graphics.Paint bgPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+        private final android.graphics.Rect srcRect = new android.graphics.Rect();
+        private final android.graphics.RectF dstRect = new android.graphics.RectF(0, 0, 336f, 205f);
         GradientSurface(Context context) { super(context); }
         void setTilt(float x, float y) { invalidate(); }
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             int save = canvas.save();
             canvas.scale(getWidth() / 336f, getHeight() / 205f);
-            if (material != null) material.drawSurface(canvas, style);
-            else canvas.drawColor(WalletGiftPalette.card2DEdgeTone(0xff088fee, style));
+            if (customBgBitmap != null && !customBgBitmap.isRecycled()) {
+                int bw = customBgBitmap.getWidth();
+                int bh = customBgBitmap.getHeight();
+                float targetAspect = 336f / 205f;
+                float bmpAspect = (float) bw / Math.max(1f, bh);
+                if (bmpAspect > targetAspect) {
+                    int cropW = Math.round(bh * targetAspect);
+                    int left = Math.max(0, (bw - cropW) / 2);
+                    srcRect.set(left, 0, left + cropW, bh);
+                } else {
+                    int cropH = Math.round(bw / targetAspect);
+                    int top = Math.max(0, (bh - cropH) / 2);
+                    srcRect.set(0, top, bw, top + cropH);
+                }
+                canvas.drawBitmap(customBgBitmap, srcRect, dstRect, bgPaint);
+                canvas.drawColor(0x4D000000);
+            } else if (material != null) {
+                material.drawSurface(canvas, style);
+            } else {
+                canvas.drawColor(WalletGiftPalette.card2DEdgeTone(0xff088fee, style));
+            }
             canvas.restoreToCount(save);
         }
     }

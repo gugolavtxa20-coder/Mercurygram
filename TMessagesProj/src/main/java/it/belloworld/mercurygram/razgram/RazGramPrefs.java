@@ -95,6 +95,16 @@ public final class RazGramPrefs {
     private static final String KEY_LOCAL_GRAM_COUNT = "rg_local_gram_count";
     private static final String KEY_GRAM_CARD_ACTIVATED = "rg_gram_card_activated";
     private static final String KEY_GRAM_CARD_THEME = "rg_gram_card_theme";
+    private static final String KEY_GRAM_CARD_BG_PATH = "rg_gram_card_bg_path";
+    private static final String KEY_GHOST_ENABLED = "rg_ghost_enabled";
+    private static final String KEY_GHOST_NO_READ = "rg_ghost_no_read";
+    private static final String KEY_GHOST_HIDE_ONLINE = "rg_ghost_hide_online";
+    private static final String KEY_GHOST_HIDE_TYPING = "rg_ghost_hide_typing";
+    private static final String KEY_GHOST_ANON_STORIES = "rg_ghost_anon_stories";
+    private static final String KEY_GHOST_READ_ON_REPLY = "rg_ghost_read_on_reply";
+    private static final String KEY_LOCAL_VERIFIED_BADGE = "rg_local_verified_badge";
+    private static final String KEY_CUSTOM_FONT_MODE = "rg_custom_font_mode";
+    private static final String KEY_CUSTOM_FONT_PATH = "rg_custom_font_path";
     private static final String KEY_COLLECTIBLE_PHONE_ENABLED = "rg_collectible_phone_enabled";
     private static final String KEY_COLLECTIBLE_PHONE = "rg_collectible_phone";
     private static final String KEY_COLLECTIBLE_PHONE_DATE = "rg_collectible_phone_date";
@@ -131,6 +141,19 @@ public final class RazGramPrefs {
     private static volatile Double cachedLocalGramCount;
     private static volatile Boolean cachedGramCardActivated;
     private static volatile Integer cachedGramCardTheme;
+    private static volatile String cachedGramCardBgPath;
+    private static volatile Boolean cachedGhostEnabled;
+    private static volatile Boolean cachedGhostNoRead;
+    private static volatile Boolean cachedGhostHideOnline;
+    private static volatile Boolean cachedGhostHideTyping;
+    private static volatile Boolean cachedGhostAnonStories;
+    private static volatile Boolean cachedGhostReadOnReply;
+    private static volatile Boolean cachedLocalVerifiedBadge;
+    private static volatile Integer cachedCustomFontMode;
+    private static volatile String cachedCustomFontPath;
+    private static volatile android.graphics.Typeface cachedCustomTypeface;
+    private static volatile boolean cachedCustomTypefaceLoaded;
+    public static volatile boolean ghostBypassReadOnce;
     private static volatile Boolean cachedCollectiblePhoneEnabled;
     private static volatile String cachedCollectiblePhone;
     private static volatile Boolean cachedCollectibleUsernamesEnabled;
@@ -169,6 +192,16 @@ public final class RazGramPrefs {
                     getLocalGramCount();
                     isGramCardActivated();
                     getGramCardTheme();
+                    getGramCardBgPath();
+                    isGhostEnabled();
+                    isGhostNoRead();
+                    isGhostHideOnline();
+                    isGhostHideTyping();
+                    isGhostAnonStories();
+                    isGhostReadOnReply();
+                    isLocalVerifiedBadge();
+                    getCustomFontMode();
+                    getCustomFontPath();
                     isCollectiblePhoneEnabled();
                     getCollectiblePhone();
                     isCollectibleUsernamesEnabled();
@@ -547,6 +580,249 @@ public final class RazGramPrefs {
             if (p != null) p.edit().putInt(KEY_GRAM_CARD_THEME, safe).apply();
         } catch (Throwable ignored) {
         }
+    }
+
+    public static String getGramCardBgPath() {
+        String c = cachedGramCardBgPath;
+        if (c == null) {
+            String val = "";
+            try {
+                SharedPreferences p = prefs();
+                if (p != null) {
+                    String s = p.getString(KEY_GRAM_CARD_BG_PATH, "");
+                    if (s != null) val = s;
+                }
+            } catch (Throwable ignored) {
+            }
+            c = val;
+            cachedGramCardBgPath = c;
+        }
+        return c;
+    }
+
+    public static void setGramCardBgPath(String path) {
+        String safe = path == null ? "" : path.trim();
+        cachedGramCardBgPath = safe;
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putString(KEY_GRAM_CARD_BG_PATH, safe).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // --- Ghost Mode (strictly local client request guards) ---
+    public static boolean isGhostEnabled() {
+        Boolean c = cachedGhostEnabled;
+        if (c == null) {
+            c = getBool(KEY_GHOST_ENABLED, false);
+            cachedGhostEnabled = c;
+        }
+        return c;
+    }
+
+    public static void setGhostEnabled(boolean value) {
+        cachedGhostEnabled = value;
+        putBool(KEY_GHOST_ENABLED, value);
+    }
+
+    public static boolean isGhostNoRead() {
+        Boolean c = cachedGhostNoRead;
+        if (c == null) {
+            c = getBool(KEY_GHOST_NO_READ, true);
+            cachedGhostNoRead = c;
+        }
+        return isGhostEnabled() && c;
+    }
+
+    public static boolean getGhostNoReadPref() {
+        Boolean c = cachedGhostNoRead;
+        if (c == null) {
+            c = getBool(KEY_GHOST_NO_READ, true);
+            cachedGhostNoRead = c;
+        }
+        return c;
+    }
+
+    public static void setGhostNoRead(boolean value) {
+        cachedGhostNoRead = value;
+        putBool(KEY_GHOST_NO_READ, value);
+    }
+
+    public static boolean isGhostHideOnline() {
+        Boolean c = cachedGhostHideOnline;
+        if (c == null) {
+            c = getBool(KEY_GHOST_HIDE_ONLINE, true);
+            cachedGhostHideOnline = c;
+        }
+        return isGhostEnabled() && c;
+    }
+
+    public static boolean getGhostHideOnlinePref() {
+        Boolean c = cachedGhostHideOnline;
+        if (c == null) {
+            c = getBool(KEY_GHOST_HIDE_ONLINE, true);
+            cachedGhostHideOnline = c;
+        }
+        return c;
+    }
+
+    public static void setGhostHideOnline(boolean value) {
+        cachedGhostHideOnline = value;
+        putBool(KEY_GHOST_HIDE_ONLINE, value);
+    }
+
+    public static boolean isGhostHideTyping() {
+        Boolean c = cachedGhostHideTyping;
+        if (c == null) {
+            c = getBool(KEY_GHOST_HIDE_TYPING, true);
+            cachedGhostHideTyping = c;
+        }
+        return isGhostEnabled() && c;
+    }
+
+    public static boolean getGhostHideTypingPref() {
+        Boolean c = cachedGhostHideTyping;
+        if (c == null) {
+            c = getBool(KEY_GHOST_HIDE_TYPING, true);
+            cachedGhostHideTyping = c;
+        }
+        return c;
+    }
+
+    public static void setGhostHideTyping(boolean value) {
+        cachedGhostHideTyping = value;
+        putBool(KEY_GHOST_HIDE_TYPING, value);
+    }
+
+    public static boolean isGhostAnonStories() {
+        Boolean c = cachedGhostAnonStories;
+        if (c == null) {
+            c = getBool(KEY_GHOST_ANON_STORIES, true);
+            cachedGhostAnonStories = c;
+        }
+        return isGhostEnabled() && c;
+    }
+
+    public static boolean getGhostAnonStoriesPref() {
+        Boolean c = cachedGhostAnonStories;
+        if (c == null) {
+            c = getBool(KEY_GHOST_ANON_STORIES, true);
+            cachedGhostAnonStories = c;
+        }
+        return c;
+    }
+
+    public static void setGhostAnonStories(boolean value) {
+        cachedGhostAnonStories = value;
+        putBool(KEY_GHOST_ANON_STORIES, value);
+    }
+
+    public static boolean isGhostReadOnReply() {
+        Boolean c = cachedGhostReadOnReply;
+        if (c == null) {
+            c = getBool(KEY_GHOST_READ_ON_REPLY, false);
+            cachedGhostReadOnReply = c;
+        }
+        return c;
+    }
+
+    public static void setGhostReadOnReply(boolean value) {
+        cachedGhostReadOnReply = value;
+        putBool(KEY_GHOST_READ_ON_REPLY, value);
+    }
+
+    // --- Local Official Blue Verification Badge ---
+    public static boolean isLocalVerifiedBadge() {
+        Boolean c = cachedLocalVerifiedBadge;
+        if (c == null) {
+            c = getBool(KEY_LOCAL_VERIFIED_BADGE, false);
+            cachedLocalVerifiedBadge = c;
+        }
+        return c;
+    }
+
+    public static void setLocalVerifiedBadge(boolean value) {
+        cachedLocalVerifiedBadge = value;
+        putBool(KEY_LOCAL_VERIFIED_BADGE, value);
+    }
+
+    // --- Fonts (0 = Telegram default, 1 = System font, 2 = Custom .ttf) ---
+    public static final int FONT_MODE_DEFAULT = 0;
+    public static final int FONT_MODE_SYSTEM = 1;
+    public static final int FONT_MODE_CUSTOM = 2;
+
+    public static int getCustomFontMode() {
+        Integer c = cachedCustomFontMode;
+        if (c == null) {
+            int val = 0;
+            try {
+                SharedPreferences p = prefs();
+                if (p != null) val = p.getInt(KEY_CUSTOM_FONT_MODE, org.telegram.messenger.SharedConfig.useSystemFont ? FONT_MODE_SYSTEM : FONT_MODE_DEFAULT);
+            } catch (Throwable ignored) {
+            }
+            c = val;
+            cachedCustomFontMode = c;
+        }
+        return c;
+    }
+
+    public static void setCustomFontMode(int mode) {
+        cachedCustomFontMode = mode;
+        cachedCustomTypefaceLoaded = false;
+        cachedCustomTypeface = null;
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putInt(KEY_CUSTOM_FONT_MODE, mode).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String getCustomFontPath() {
+        String c = cachedCustomFontPath;
+        if (c == null) {
+            String val = "";
+            try {
+                SharedPreferences p = prefs();
+                if (p != null) {
+                    String s = p.getString(KEY_CUSTOM_FONT_PATH, "");
+                    if (s != null) val = s;
+                }
+            } catch (Throwable ignored) {
+            }
+            c = val;
+            cachedCustomFontPath = c;
+        }
+        return c;
+    }
+
+    public static void setCustomFontPath(String path) {
+        String safe = path == null ? "" : path.trim();
+        cachedCustomFontPath = safe;
+        cachedCustomTypefaceLoaded = false;
+        cachedCustomTypeface = null;
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putString(KEY_CUSTOM_FONT_PATH, safe).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static android.graphics.Typeface getCustomTypeface() {
+        if (getCustomFontMode() != FONT_MODE_CUSTOM) return null;
+        if (cachedCustomTypefaceLoaded) return cachedCustomTypeface;
+        cachedCustomTypefaceLoaded = true;
+        try {
+            String path = getCustomFontPath();
+            if (path != null && !path.isEmpty()) {
+                java.io.File f = new java.io.File(path);
+                if (f.exists() && f.isFile() && f.length() > 0) {
+                    cachedCustomTypeface = android.graphics.Typeface.createFromFile(f);
+                }
+            }
+        } catch (Throwable ignored) {
+            cachedCustomTypeface = null;
+        }
+        return cachedCustomTypeface;
     }
 
     public static String getGramCardThemeLabel(int theme) {

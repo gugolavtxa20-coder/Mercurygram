@@ -8,8 +8,10 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -17,30 +19,39 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DocumentObject;
+import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Gifts.GiftSheet;
+import org.telegram.ui.Stars.StarGiftSheet;
 import org.telegram.ui.Stars.StarsController;
 
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Modern Fragment.com + Telegram dark BottomSheet for adding rare/Fragment NFT gifts
- * and managing already-saved local RazGram gifts (no plain AlertDialogs).
+ * RazMarket — dark native BottomSheet using REAL Telegram gift models/stickers
+ * (TL_stars.getUniqueStarGift + BackupImageView + StarGiftSheet), no Unicode emojis.
  */
 public final class RazGramRareGiftsSheet {
 
@@ -52,21 +63,23 @@ public final class RazGramRareGiftsSheet {
     private static final int TEXT_PRIMARY = 0xFFFFFFFF;
     private static final int TEXT_SECONDARY = 0x99FFFFFF;
 
+    // Session cache so stickers/models show instantaneously after first fetch
+    private static final ConcurrentHashMap<String, TL_stars.StarGift> GIFT_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Boolean> IN_FLIGHT = new ConcurrentHashMap<>();
+
     private static final class RarePreset {
         final String name;
         final String slug;
         final int num;
-        final String emoji;
         final String category;
         final int glowColor;
         final int rarityRes;
         final double gramCost;
 
-        RarePreset(String name, String slug, int num, String emoji, String category, int glowColor, int rarityRes, double gramCost) {
+        RarePreset(String name, String slug, int num, String category, int glowColor, int rarityRes, double gramCost) {
             this.name = name;
             this.slug = slug;
             this.num = num;
-            this.emoji = emoji;
             this.category = category;
             this.glowColor = glowColor;
             this.rarityRes = rarityRes;
@@ -75,18 +88,18 @@ public final class RazGramRareGiftsSheet {
     }
 
     private static final RarePreset[] PRESETS = new RarePreset[]{
-            new RarePreset("Plush Pepe", "PlushPepe-1", 1, "🐸", "Plush Pepe", 0xFF39C96E, R.string.RazGramRareRarityMythic, 1200.0),
-            new RarePreset("Durov's Cap", "DurovsCap-1", 1, "🧢", "Durov's Cap", 0xFF29A9EB, R.string.RazGramRareRarityMythic, 850.0),
-            new RarePreset("Heart Locket", "HeartLocket-1", 1, "💖", "Heart Locket", 0xFFFF5C8A, R.string.RazGramRareRarityMythic, 640.0),
-            new RarePreset("Precious Peach", "PreciousPeach-1", 1, "🍑", "Rare", 0xFFFF8F4C, R.string.RazGramRareRarityLegendary, 320.0),
-            new RarePreset("Signet Ring", "SignetRing-1", 1, "💍", "Rare", 0xFFF2C94C, R.string.RazGramRareRarityLegendary, 290.0),
-            new RarePreset("Vintage Cigar", "VintageCigar-1", 1, "🍂", "Rare", 0xFFB87948, R.string.RazGramRareRarityLegendary, 180.0),
-            new RarePreset("Scared Cat", "ScaredCat-1", 1, "🐱", "Rare", 0xFFA276FF, R.string.RazGramRareRarityEpic, 120.0),
-            new RarePreset("Kissed Frog", "KissedFrog-1", 1, "💚", "Plush Pepe", 0xFF34D399, R.string.RazGramRareRarityEpic, 95.0),
-            new RarePreset("Astral Shard", "AstralShard-1", 1, "💎", "Rare", 0xFF5AC8FA, R.string.RazGramRareRarityLegendary, 210.0),
-            new RarePreset("Sharp Tongue", "SharpTongue-1", 1, "🔥", "Rare", 0xFFEF4444, R.string.RazGramRareRarityEpic, 80.0),
-            new RarePreset("Mini Oscar", "MiniOscar-1", 1, "🏆", "Durov's Cap", 0xFFFBBF24, R.string.RazGramRareRarityLegendary, 240.0),
-            new RarePreset("Swiss Watch", "SwissWatch-1", 1, "⌚", "Heart Locket", 0xFF60A5FA, R.string.RazGramRareRarityEpic, 150.0)
+            new RarePreset("Plush Pepe", "PlushPepe-1", 1, "Plush Pepe", 0xFF39C96E, R.string.RazGramRareRarityMythic, 1200.0),
+            new RarePreset("Durov's Cap", "DurovsCap-1", 1, "Durov's Cap", 0xFF29A9EB, R.string.RazGramRareRarityMythic, 850.0),
+            new RarePreset("Heart Locket", "HeartLocket-1", 1, "Heart Locket", 0xFFFF5C8A, R.string.RazGramRareRarityMythic, 640.0),
+            new RarePreset("Precious Peach", "PreciousPeach-1", 1, "Rare", 0xFFFF8F4C, R.string.RazGramRareRarityLegendary, 320.0),
+            new RarePreset("Signet Ring", "SignetRing-1", 1, "Rare", 0xFFF2C94C, R.string.RazGramRareRarityLegendary, 290.0),
+            new RarePreset("Vintage Cigar", "VintageCigar-1", 1, "Rare", 0xFFB87948, R.string.RazGramRareRarityLegendary, 180.0),
+            new RarePreset("Scared Cat", "ScaredCat-1", 1, "Rare", 0xFFA276FF, R.string.RazGramRareRarityEpic, 120.0),
+            new RarePreset("Kissed Frog", "KissedFrog-1", 1, "Plush Pepe", 0xFF34D399, R.string.RazGramRareRarityEpic, 95.0),
+            new RarePreset("Astral Shard", "AstralShard-1", 1, "Rare", 0xFF5AC8FA, R.string.RazGramRareRarityLegendary, 210.0),
+            new RarePreset("Sharp Tongue", "SharpTongue-1", 1, "Rare", 0xFFEF4444, R.string.RazGramRareRarityEpic, 80.0),
+            new RarePreset("Mini Oscar", "MiniOscar-1", 1, "Durov's Cap", 0xFFFBBF24, R.string.RazGramRareRarityLegendary, 240.0),
+            new RarePreset("Swiss Watch", "SwissWatch-1", 1, "Heart Locket", 0xFF60A5FA, R.string.RazGramRareRarityEpic, 150.0)
     };
 
     private RazGramRareGiftsSheet() {
@@ -115,14 +128,14 @@ public final class RazGramRareGiftsSheet {
             headerRow.setGravity(Gravity.CENTER_VERTICAL);
 
             TextView titleView = new TextView(context);
-            titleView.setText(LocaleController.getString(R.string.RazGramRareGiftsTitle));
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19);
+            titleView.setText("RazMarket");
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
             titleView.setTypeface(AndroidUtilities.bold());
             titleView.setTextColor(TEXT_PRIMARY);
             headerRow.addView(titleView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
             TextView balanceChip = new TextView(context);
-            balanceChip.setText("◆ " + RazGramPrefs.formatGramAmount(RazGramPrefs.getLocalGramCount()));
+            balanceChip.setText(RazGramPrefs.formatGramAmount(RazGramPrefs.getLocalGramCount()) + " GRAM");
             balanceChip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             balanceChip.setTypeface(AndroidUtilities.bold());
             balanceChip.setTextColor(ACCENT_LIGHT);
@@ -131,17 +144,17 @@ public final class RazGramRareGiftsSheet {
             headerRow.addView(balanceChip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
             root.addView(headerRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
-            // Capsule input row
+            // Capsule search / link input row
             LinearLayout inputBar = new LinearLayout(context);
             inputBar.setOrientation(LinearLayout.HORIZONTAL);
             inputBar.setGravity(Gravity.CENTER_VERTICAL);
-            inputBar.setPadding(dp(14), dp(4), dp(6), dp(4));
+            inputBar.setPadding(dp(12), dp(4), dp(6), dp(4));
             inputBar.setBackground(roundRect(CARD_BG, 22, CARD_STROKE, 1));
 
-            TextView linkIcon = new TextView(context);
-            linkIcon.setText("🔗");
-            linkIcon.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-            inputBar.addView(linkIcon, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 8, 0));
+            ImageView searchIcon = new ImageView(context);
+            searchIcon.setImageResource(R.drawable.msg_search);
+            searchIcon.setColorFilter(0x88FFFFFF);
+            inputBar.addView(searchIcon, LayoutHelper.createLinear(20, 20, 0, 0, 8, 0));
 
             final EditText slugEdit = new EditText(context);
             slugEdit.setHint(LocaleController.getString(R.string.RazGramRareGiftsByLinkHint));
@@ -163,7 +176,7 @@ public final class RazGramRareGiftsSheet {
             inputBar.addView(addPill, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 6, 0, 0, 0));
             root.addView(inputBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
-            // Segmented tabs: Catalog | My Gifts
+            // Segmented tabs: RazMarket | My Gifts
             final LinearLayout tabBar = new LinearLayout(context);
             tabBar.setOrientation(LinearLayout.HORIZONTAL);
             tabBar.setPadding(dp(3), dp(3), dp(3), dp(3));
@@ -183,15 +196,16 @@ public final class RazGramRareGiftsSheet {
             chipsScroll.addView(chipsRow);
             root.addView(chipsScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
-            // Scrollable content area
+            // Scrollable content
             final ScrollView contentScroll = new ScrollView(context);
             contentScroll.setVerticalScrollBarEnabled(false);
             final FrameLayout contentContainer = new FrameLayout(context);
             contentScroll.addView(contentContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            int maxHeight = Math.max(dp(340), (int) (AndroidUtilities.displaySize.y * 0.56f));
+            int maxHeight = Math.max(dp(360), (int) (AndroidUtilities.displaySize.y * 0.58f));
             root.addView(contentScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, maxHeight));
 
             final String[] selectedCategory = new String[]{"ALL"};
+            final String[] searchQuery = new String[]{""};
             final boolean[] showingMine = new boolean[]{openMineTab};
             final String[] filterLabels = new String[]{
                     LocaleController.getString(R.string.RazGramRareFilterAll),
@@ -213,7 +227,7 @@ public final class RazGramRareGiftsSheet {
                 tabMine.setTextColor(mine ? Color.WHITE : TEXT_SECONDARY);
                 tabMine.setText(LocaleController.getString(R.string.RazGramRareTabMine) + " (" + RazGramPrefs.getLocalSavedGiftsCount() + ")");
                 chipsScroll.setVisibility(mine ? View.GONE : View.VISIBLE);
-                balanceChip.setText("◆ " + RazGramPrefs.formatGramAmount(RazGramPrefs.getLocalGramCount()));
+                balanceChip.setText(RazGramPrefs.formatGramAmount(RazGramPrefs.getLocalGramCount()) + " GRAM");
             };
 
             final Runnable updateChipsUi = () -> {
@@ -251,13 +265,17 @@ public final class RazGramRareGiftsSheet {
                     grid.setColumnCount(2);
                     int screenW = Math.min(AndroidUtilities.displaySize.x, dp(520));
                     int cardWidth = Math.max(dp(120), (screenW - dp(32) - dp(10)) / 2);
+                    String q = searchQuery[0].trim().toLowerCase(Locale.US);
                     int added = 0;
                     for (RarePreset preset : PRESETS) {
                         if (!"ALL".equals(selectedCategory[0]) && !selectedCategory[0].equals(preset.category)) {
                             continue;
                         }
+                        if (!q.isEmpty() && !preset.name.toLowerCase(Locale.US).contains(q) && !preset.slug.toLowerCase(Locale.US).contains(q)) {
+                            continue;
+                        }
                         View card = buildCatalogCard(context, currentAccount, resourcesProvider, preset, () -> {
-                            fetchAndOpenConfirm(context, currentAccount, resourcesProvider, preset.slug, preset.name, preset.gramCost, () -> {
+                            fetchAndOpenConfirm(context, currentAccount, resourcesProvider, preset.slug, preset.gramCost, () -> {
                                 if (renderRef[0] != null) renderRef[0].run();
                                 if (onChanged != null) onChanged.run();
                             });
@@ -290,7 +308,7 @@ public final class RazGramRareGiftsSheet {
                         for (int i = 0; i < savedList.size(); i++) {
                             final TL_stars.SavedStarGift sg = savedList.get(i);
                             if (sg == null || sg.gift == null) continue;
-                            View card = buildOwnedCard(context, currentAccount, sg, () -> {
+                            View card = buildOwnedCard(context, currentAccount, resourcesProvider, sg, () -> {
                                 RazGramPrefs.removeLocalSavedGift(sg.saved_id);
                                 StarsController.getInstance(currentAccount).invalidateProfileGifts(UserConfig.getInstance(currentAccount).getClientUserId());
                                 if (renderRef[0] != null) renderRef[0].run();
@@ -304,7 +322,6 @@ public final class RazGramRareGiftsSheet {
                         mineWrap.addView(grid, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
                     }
 
-                    // Action pills
                     TextView nativeBtn = new TextView(context);
                     nativeBtn.setText(LocaleController.getString(R.string.RazGramRareOpenNative));
                     nativeBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
@@ -345,6 +362,20 @@ public final class RazGramRareGiftsSheet {
                 }
             };
 
+            slugEdit.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                @Override public void afterTextChanged(Editable s) {
+                    if (!showingMine[0]) {
+                        String val = s == null ? "" : s.toString();
+                        if (!val.contains("/")) {
+                            searchQuery[0] = val;
+                            if (renderRef[0] != null) renderRef[0].run();
+                        }
+                    }
+                }
+            });
+
             tabCatalog.setOnClickListener(v -> {
                 showingMine[0] = false;
                 if (renderRef[0] != null) renderRef[0].run();
@@ -360,8 +391,9 @@ public final class RazGramRareGiftsSheet {
                     Toast.makeText(context, LocaleController.getString(R.string.RazGramRareGiftsByLinkHint), Toast.LENGTH_SHORT).show();
                     return;
                 }
-                fetchAndOpenConfirm(context, currentAccount, resourcesProvider, slug, slug, 0.0, () -> {
+                fetchAndOpenConfirm(context, currentAccount, resourcesProvider, slug, 0.0, () -> {
                     slugEdit.setText("");
+                    searchQuery[0] = "";
                     if (renderRef[0] != null) renderRef[0].run();
                     if (onChanged != null) onChanged.run();
                 });
@@ -374,14 +406,62 @@ public final class RazGramRareGiftsSheet {
         }
     }
 
+    private static void bindGiftSticker(BackupImageView imageView, View placeholder, FrameLayout glowBg, TL_stars.StarGift gift, int fallbackGlow) {
+        try {
+            if (gift == null) return;
+            TLRPC.Document doc = gift.getDocument();
+            TL_stars.starGiftAttributeBackdrop bd = StarsController.findAttribute(gift.attributes, TL_stars.starGiftAttributeBackdrop.class);
+            if (bd != null && glowBg != null) {
+                int center = bd.center_color | 0xFF000000;
+                int edge = bd.edge_color | 0xFF000000;
+                GradientDrawable glow = new GradientDrawable();
+                glow.setShape(GradientDrawable.OVAL);
+                glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+                glow.setColors(new int[]{(center & 0x00FFFFFF) | 0xAA000000, (edge & 0x00FFFFFF) | 0x33000000, 0x00000000});
+                glow.setGradientRadius(dp(44));
+                glowBg.setBackground(glow);
+            } else if (glowBg != null) {
+                glowBg.setBackground(radialGlow(fallbackGlow));
+            }
+            if (doc != null && imageView != null) {
+                Drawable thumb = DocumentObject.getSvgThumb(doc, Theme.key_windowBackgroundGray, 0.3f);
+                imageView.setImage(ImageLocation.getForDocument(doc), "80_80", thumb, gift);
+                imageView.setVisibility(View.VISIBLE);
+                if (placeholder != null) placeholder.setVisibility(View.GONE);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void fetchPresetGiftAsync(int currentAccount, String slug, Runnable onLoaded) {
+        if (TextUtils.isEmpty(slug) || GIFT_CACHE.containsKey(slug)) return;
+        if (IN_FLIGHT.putIfAbsent(slug, Boolean.TRUE) != null) return;
+        try {
+            TL_stars.getUniqueStarGift req = new TL_stars.getUniqueStarGift();
+            req.slug = slug;
+            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+                IN_FLIGHT.remove(slug);
+                if (res instanceof TL_stars.TL_payments_uniqueStarGift) {
+                    TL_stars.TL_payments_uniqueStarGift resp = (TL_stars.TL_payments_uniqueStarGift) res;
+                    if (resp.gift != null) {
+                        GIFT_CACHE.put(slug, resp.gift);
+                        if (onLoaded != null) onLoaded.run();
+                    }
+                }
+            }));
+        } catch (Throwable ignored) {
+            IN_FLIGHT.remove(slug);
+        }
+    }
+
     private static View buildCatalogCard(Context context, int currentAccount, Theme.ResourcesProvider resourcesProvider, RarePreset preset, Runnable onAdd) {
-        LinearLayout card = new LinearLayout(context);
+        final LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(dp(12), dp(14), dp(12), dp(12));
+        card.setPadding(dp(12), dp(12), dp(12), dp(12));
         card.setBackground(roundRect(CARD_BG, 20, CARD_STROKE, 1));
 
-        // Top row: rarity badge + #num badge
+        // Top row: rarity + #num
         LinearLayout badges = new LinearLayout(context);
         badges.setOrientation(LinearLayout.HORIZONTAL);
         badges.setGravity(Gravity.CENTER_VERTICAL);
@@ -395,10 +475,9 @@ public final class RazGramRareGiftsSheet {
         rarity.setBackground(roundRect((preset.glowColor & 0x00FFFFFF) | 0x26000000, 8, 0, 0));
         badges.addView(rarity, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
-        View spacer = new View(context);
-        badges.addView(spacer, LayoutHelper.createLinear(0, 1, 1f));
+        badges.addView(new View(context), LayoutHelper.createLinear(0, 1, 1f));
 
-        TextView numBadge = new TextView(context);
+        final TextView numBadge = new TextView(context);
         numBadge.setText("#" + preset.num);
         numBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
         numBadge.setTypeface(AndroidUtilities.bold());
@@ -409,23 +488,22 @@ public final class RazGramRareGiftsSheet {
 
         card.addView(badges, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
 
-        // Soft radial glow preview circle
-        FrameLayout preview = new FrameLayout(context);
-        GradientDrawable glow = new GradientDrawable();
-        glow.setShape(GradientDrawable.OVAL);
-        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        glow.setColors(new int[]{(preset.glowColor & 0x00FFFFFF) | 0x66000000, (preset.glowColor & 0x00FFFFFF) | 0x11000000, 0x00000000});
-        glow.setGradientRadius(dp(42));
-        preview.setBackground(glow);
+        // Real Telegram gift sticker preview with radial glow + sleek spinner placeholder
+        final FrameLayout preview = new FrameLayout(context);
+        preview.setBackground(radialGlow(preset.glowColor));
 
-        TextView icon = new TextView(context);
-        icon.setText(preset.emoji);
-        icon.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 34);
-        icon.setGravity(Gravity.CENTER);
-        preview.addView(icon, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
-        card.addView(preview, LayoutHelper.createLinear(76, 76, Gravity.CENTER_HORIZONTAL, 0, 2, 0, 6));
+        final ProgressBar spinner = new ProgressBar(context);
+        spinner.setIndeterminate(true);
+        spinner.setAlpha(0.55f);
+        preview.addView(spinner, LayoutHelper.createFrame(26, 26, Gravity.CENTER));
 
-        TextView name = new TextView(context);
+        final BackupImageView stickerView = new BackupImageView(context);
+        stickerView.setVisibility(View.INVISIBLE);
+        preview.addView(stickerView, LayoutHelper.createFrame(68, 68, Gravity.CENTER));
+
+        card.addView(preview, LayoutHelper.createLinear(80, 80, Gravity.CENTER_HORIZONTAL, 0, 2, 0, 6));
+
+        final TextView name = new TextView(context);
         name.setText(preset.name);
         name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         name.setTypeface(AndroidUtilities.bold());
@@ -435,14 +513,14 @@ public final class RazGramRareGiftsSheet {
         name.setGravity(Gravity.CENTER);
         card.addView(name, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 2));
 
-        TextView slugLabel = new TextView(context);
-        slugLabel.setText("t.me/nft/" + preset.slug);
-        slugLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
-        slugLabel.setTextColor(0x66FFFFFF);
-        slugLabel.setSingleLine(true);
-        slugLabel.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-        slugLabel.setGravity(Gravity.CENTER);
-        card.addView(slugLabel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+        TextView priceLabel = new TextView(context);
+        priceLabel.setText(RazGramPrefs.formatGramAmount(preset.gramCost) + " GRAM");
+        priceLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        priceLabel.setTypeface(AndroidUtilities.bold());
+        priceLabel.setTextColor(ACCENT_LIGHT);
+        priceLabel.setSingleLine(true);
+        priceLabel.setGravity(Gravity.CENTER);
+        card.addView(priceLabel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
         TextView btn = new TextView(context);
         btn.setText(LocaleController.getString(R.string.RazGramRareToProfile));
@@ -455,11 +533,42 @@ public final class RazGramRareGiftsSheet {
         btn.setOnClickListener(v -> onAdd.run());
         card.addView(btn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        card.setOnClickListener(v -> onAdd.run());
+        // Load real model/sticker from Telegram cache or server (read-only)
+        TL_stars.StarGift cached = GIFT_CACHE.get(preset.slug);
+        if (cached != null) {
+            bindGiftSticker(stickerView, spinner, preview, cached, preset.glowColor);
+            if (!TextUtils.isEmpty(cached.title)) name.setText(cached.title);
+            if (cached.num > 0) numBadge.setText("#" + cached.num);
+        } else {
+            fetchPresetGiftAsync(currentAccount, preset.slug, () -> {
+                TL_stars.StarGift loaded = GIFT_CACHE.get(preset.slug);
+                if (loaded != null) {
+                    bindGiftSticker(stickerView, spinner, preview, loaded, preset.glowColor);
+                    if (!TextUtils.isEmpty(loaded.title)) name.setText(loaded.title);
+                    if (loaded.num > 0) numBadge.setText("#" + loaded.num);
+                }
+            });
+        }
+
+        // Tapping the card opens the real native StarGiftSheet preview when loaded
+        card.setOnClickListener(v -> {
+            TL_stars.StarGift g = GIFT_CACHE.get(preset.slug);
+            if (g instanceof TL_stars.TL_starGiftUnique) {
+                try {
+                    long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+                    new StarGiftSheet(context, currentAccount, selfId, resourcesProvider)
+                            .set(preset.slug, (TL_stars.TL_starGiftUnique) g, null)
+                            .show();
+                    return;
+                } catch (Throwable ignored) {
+                }
+            }
+            onAdd.run();
+        });
         return card;
     }
 
-    private static View buildOwnedCard(Context context, int currentAccount, TL_stars.SavedStarGift sg, Runnable onRemove) {
+    private static View buildOwnedCard(Context context, int currentAccount, Theme.ResourcesProvider resourcesProvider, TL_stars.SavedStarGift sg, Runnable onRemove) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -479,18 +588,11 @@ public final class RazGramRareGiftsSheet {
         card.addView(numBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.END, 0, 0, 0, 4));
 
         FrameLayout preview = new FrameLayout(context);
-        GradientDrawable glow = new GradientDrawable();
-        glow.setShape(GradientDrawable.OVAL);
-        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        glow.setColors(new int[]{0x5529A9EB, 0x1129A9EB, 0x00000000});
-        glow.setGradientRadius(dp(36));
-        preview.setBackground(glow);
-        TextView icon = new TextView(context);
-        icon.setText("🎁");
-        icon.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 30);
-        icon.setGravity(Gravity.CENTER);
-        preview.addView(icon, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
-        card.addView(preview, LayoutHelper.createLinear(64, 64, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 6));
+        preview.setBackground(radialGlow(ACCENT));
+        BackupImageView stickerView = new BackupImageView(context);
+        preview.addView(stickerView, LayoutHelper.createFrame(62, 62, Gravity.CENTER));
+        bindGiftSticker(stickerView, null, preview, sg.gift, ACCENT);
+        card.addView(preview, LayoutHelper.createLinear(72, 72, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 6));
 
         TextView name = new TextView(context);
         name.setText(title);
@@ -502,23 +604,52 @@ public final class RazGramRareGiftsSheet {
         name.setGravity(Gravity.CENTER);
         card.addView(name, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
 
+        LinearLayout actions = new LinearLayout(context);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+
+        TextView openBtn = new TextView(context);
+        openBtn.setText(LocaleController.getString(R.string.RazGramRareOpenGift));
+        openBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        openBtn.setTypeface(AndroidUtilities.bold());
+        openBtn.setTextColor(Color.WHITE);
+        openBtn.setGravity(Gravity.CENTER);
+        openBtn.setPadding(dp(6), dp(7), dp(6), dp(7));
+        openBtn.setBackground(rippleRoundRect(ACCENT, 12, 0x44FFFFFF));
+        openBtn.setOnClickListener(v -> {
+            try {
+                long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+                new StarGiftSheet(context, currentAccount, selfId, resourcesProvider)
+                        .set(sg, null)
+                        .show();
+            } catch (Throwable ignored) {
+            }
+        });
+        actions.addView(openBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 4, 0));
+
         TextView removeBtn = new TextView(context);
         removeBtn.setText(LocaleController.getString(R.string.RazGramRareRemove));
-        removeBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        removeBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         removeBtn.setTypeface(AndroidUtilities.bold());
         removeBtn.setTextColor(0xFFFF6B6B);
         removeBtn.setGravity(Gravity.CENTER);
-        removeBtn.setPadding(dp(8), dp(7), dp(8), dp(7));
+        removeBtn.setPadding(dp(6), dp(7), dp(6), dp(7));
         removeBtn.setBackground(rippleRoundRect(0x22FF4D4D, 12, 0x44FF4D4D));
         removeBtn.setOnClickListener(v -> onRemove.run());
-        card.addView(removeBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        actions.addView(removeBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 4, 0, 0, 0));
+
+        card.addView(actions, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         return card;
     }
 
     private static void fetchAndOpenConfirm(Context context, int currentAccount, Theme.ResourcesProvider resourcesProvider,
-                                            String rawSlug, String fallbackTitle, double fallbackGramCost, Runnable onAdded) {
+                                            String rawSlug, double fallbackGramCost, Runnable onAdded) {
         final String slug = RazGramPrefs.extractNftSlug(rawSlug);
         if (context == null || slug.isEmpty()) return;
+        TL_stars.StarGift cached = GIFT_CACHE.get(slug);
+        if (cached != null) {
+            showConfirmSheet(context, currentAccount, resourcesProvider, cached, fallbackGramCost, onAdded);
+            return;
+        }
         final AlertDialog progress = new AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER);
         progress.setMessage(LocaleController.getString(R.string.RazGramRareGiftsLoading));
         progress.setCancelable(true);
@@ -536,6 +667,7 @@ public final class RazGramRareGiftsSheet {
             if (res instanceof TL_stars.TL_payments_uniqueStarGift) {
                 TL_stars.TL_payments_uniqueStarGift resp = (TL_stars.TL_payments_uniqueStarGift) res;
                 if (resp.gift != null) {
+                    GIFT_CACHE.put(slug, resp.gift);
                     showConfirmSheet(context, currentAccount, resourcesProvider, resp.gift, fallbackGramCost, onAdded);
                     return;
                 }
@@ -554,8 +686,16 @@ public final class RazGramRareGiftsSheet {
 
             LinearLayout box = new LinearLayout(context);
             box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER_HORIZONTAL);
             box.setPadding(dp(20), dp(16), dp(20), dp(18));
             box.setBackground(roundRect(BG_DARK, 22, 0, 0));
+
+            FrameLayout preview = new FrameLayout(context);
+            preview.setBackground(radialGlow(ACCENT));
+            BackupImageView stickerView = new BackupImageView(context);
+            preview.addView(stickerView, LayoutHelper.createFrame(88, 88, Gravity.CENTER));
+            bindGiftSticker(stickerView, null, preview, gift, ACCENT);
+            box.addView(preview, LayoutHelper.createLinear(104, 104, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 10));
 
             final String title = (!TextUtils.isEmpty(gift.title) ? gift.title : "NFT Gift") + (gift.num > 0 ? " #" + gift.num : "");
             final long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
@@ -620,7 +760,7 @@ public final class RazGramRareGiftsSheet {
 
             if (gramCost > 0) {
                 TextView gramBtn = new TextView(context);
-                gramBtn.setText(LocaleController.getString(R.string.RazGramRareGiftsPayGram) + " (◆ " + RazGramPrefs.formatGramAmount(gramCost) + ")");
+                gramBtn.setText(RazGramPrefs.formatGramAmount(gramCost) + " GRAM");
                 gramBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
                 gramBtn.setTypeface(AndroidUtilities.bold());
                 gramBtn.setTextColor(ACCENT_LIGHT);
@@ -649,6 +789,15 @@ public final class RazGramRareGiftsSheet {
             sheet.show();
         } catch (Throwable ignored) {
         }
+    }
+
+    private static GradientDrawable radialGlow(int color) {
+        GradientDrawable glow = new GradientDrawable();
+        glow.setShape(GradientDrawable.OVAL);
+        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        glow.setColors(new int[]{(color & 0x00FFFFFF) | 0x66000000, (color & 0x00FFFFFF) | 0x16000000, 0x00000000});
+        glow.setGradientRadius(dp(44));
+        return glow;
     }
 
     private static TextView createSegmentTab(Context context, String text) {

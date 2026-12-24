@@ -1566,7 +1566,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             drawScam = DRAW_SCAM_SPAM;
                             Theme.dialogs_spamDrawable.checkText();
                         } else {
-                            drawVerified = !forbidVerified && user.verified;
+                            drawVerified = !forbidVerified && (user.verified || (UserObject.isUserSelf(user) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalVerifiedBadge()));
                             drawBotVerified = !forbidVerified && !UserObject.isUserSelf(user) && user.bot_verification_icon != 0;
                         }
                         if (UserObject.isUserSelf(user)) {

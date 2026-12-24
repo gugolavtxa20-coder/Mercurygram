@@ -80,6 +80,7 @@ public class ProfileWalletCardDialog extends Dialog {
     private final View blurView;
     private final WalletCardComponent card;
     private final WalletGiftStickers stickers;
+    private android.graphics.Bitmap customBgBitmap;
     private final ProfileActivity.Button2 sendPill;
     private final TextView publicNote;
     private final Paint blurPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -146,8 +147,10 @@ public class ProfileWalletCardDialog extends Dialog {
                     card.measure(MeasureSpec.makeMeasureSpec(Math.max(1, cardWidth), MeasureSpec.EXACTLY),
                             MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
                 }
-                stickers.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-                        MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+                if (stickers != null) {
+                    stickers.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+                }
                 blurView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
             }
@@ -169,7 +172,9 @@ public class ProfileWalletCardDialog extends Dialog {
                         (getHeight() - card.getMeasuredHeight()) / 2));
                 final int cardLeft = centerX - card.getMeasuredWidth() / 2;
                 card.layout(cardLeft, cardTop, cardLeft + card.getMeasuredWidth(), cardTop + card.getMeasuredHeight());
-                stickers.layout(0, 0, getWidth(), getHeight());
+                if (stickers != null) {
+                    stickers.layout(0, 0, getWidth(), getHeight());
+                }
                 blurView.layout(0, 0, getWidth(), getHeight());
                 Blur3Utils.checkBitmapSourceMatrixScale(buttonBlur, this);
                 updateProgress();
@@ -257,8 +262,13 @@ public class ProfileWalletCardDialog extends Dialog {
         card.setOnClickListener(v -> { });
         card.setAlpha(0);
         root.addView(card, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-        stickers = new WalletGiftStickers(fragment, card, profileCard);
-        root.addView(stickers, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        if (localGramMode) {
+            stickers = null;
+            applyLocalCardBackgroundAndTheme();
+        } else {
+            stickers = new WalletGiftStickers(fragment, card, profileCard);
+            root.addView(stickers, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
 
         buttonBlurFactory = new BlurredBackgroundDrawableViewFactory(buttonBlur);
         buttonBlurFactory.setSourceRootView(new ViewPositionWatcher(root), root);
@@ -286,6 +296,14 @@ public class ProfileWalletCardDialog extends Dialog {
                 int prev = currentThemeIndex;
                 currentThemeIndex = (currentThemeIndex + 1) % it.belloworld.mercurygram.razgram.RazGramPrefs.GRAM_THEME_COUNT;
                 it.belloworld.mercurygram.razgram.RazGramPrefs.setGramCardTheme(currentThemeIndex);
+                if (!TextUtils.isEmpty(it.belloworld.mercurygram.razgram.RazGramPrefs.getGramCardBgPath())) {
+                    it.belloworld.mercurygram.razgram.RazGramPrefs.setGramCardBgPath("");
+                    if (customBgBitmap != null && !customBgBitmap.isRecycled()) {
+                        customBgBitmap.recycle();
+                    }
+                    customBgBitmap = null;
+                    card.setCustomBackgroundBitmap(null);
+                }
                 animateLocalCardTheme(prev, currentThemeIndex);
                 BulletinFactory.of(root, fragment.getResourceProvider())
                         .createSimpleBulletin(R.raw.chats_infotip, it.belloworld.mercurygram.razgram.RazGramPrefs.getGramCardThemeLabel(currentThemeIndex))
@@ -293,17 +311,24 @@ public class ProfileWalletCardDialog extends Dialog {
             });
             row.addView(styleBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44, Gravity.CENTER_VERTICAL, 0, 0, 6, 0));
 
-            ButtonWithCounterView editBtn = new ButtonWithCounterView(getContext(), fragment.getResourceProvider()).setNeutral();
-            editBtn.setUseWrapContent(true);
-            editBtn.setPadding(dp(14), 0, dp(14), 0);
-            editBtn.setRoundRadius(19);
-            editBtn.setText(getString(R.string.RazGramCardEditBalance), false);
-            editBtn.setStateListAnimator(null);
-            editBtn.setOnClickListener(v -> {
-                if (dismissing) return;
-                showLocalBalanceEditSheet();
+            ButtonWithCounterView galleryBtn = new ButtonWithCounterView(getContext(), fragment.getResourceProvider()).setNeutral();
+            galleryBtn.setUseWrapContent(true);
+            galleryBtn.setPadding(dp(14), 0, dp(14), 0);
+            galleryBtn.setRoundRadius(19);
+            galleryBtn.setText(getString(R.string.RazGramCardGalleryBg), false);
+            galleryBtn.setStateListAnimator(null);
+            galleryBtn.setOnClickListener(v -> {
+                if (dismissing || fragment.getParentActivity() == null) return;
+                try {
+                    org.telegram.ui.LaunchActivity.onRazGramCardBgPicked = this::applyLocalCardBackgroundAndTheme;
+                    android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+                    intent.setType("image/*");
+                    intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                    fragment.getParentActivity().startActivityForResult(intent, org.telegram.ui.LaunchActivity.REQUEST_CODE_RAZGRAM_CARD_BG);
+                } catch (Throwable ignored) {
+                }
             });
-            row.addView(editBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44, Gravity.CENTER_VERTICAL));
+            row.addView(galleryBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44, Gravity.CENTER_VERTICAL));
 
             sendPill.addView(row, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
             sendPill.setContentDescription(getString(R.string.RazGramCardChangeStyle));
@@ -351,7 +376,8 @@ public class ProfileWalletCardDialog extends Dialog {
         updateNoteColor();
         publicNote.setAlpha(0);
         if (localGramMode) {
-            publicNote.setText(getString(R.string.RazGramLocalGramCardSub));
+            publicNote.setText("");
+            publicNote.setVisibility(View.GONE);
         } else if (isSelf) {
             publicNote.setText(getString(R.string.WalletPublicBalanceNote));
         } else if (user != null) {
@@ -433,7 +459,9 @@ public class ProfileWalletCardDialog extends Dialog {
         clipTop = Math.max(0, clipY * (1 - settle));
         anchor.setEjectProgress(slide);
         blurView.setAlpha(progress);
-        stickers.setAlpha(settle);
+        if (stickers != null) {
+            stickers.setAlpha(settle);
+        }
         sendPill.setAlpha(settle);
         publicNote.setAlpha(settle);
         publicNote.setTranslationY(-dp(8) * (1 - settle));
@@ -497,6 +525,9 @@ public class ProfileWalletCardDialog extends Dialog {
                 Blur3Utils.checkBitmapSourceMatrixScale(buttonBlur, root);
                 buttonBlurFactory.invalidateAllLinkedViews();
                 card.whenMaterialReady(() -> {
+                    if (localGramMode) {
+                        applyLocalCardBackgroundAndTheme();
+                    }
                     if (!closed && !dismissing) animateTo(1);
                 });
             });
@@ -552,6 +583,39 @@ public class ProfileWalletCardDialog extends Dialog {
         else animateTo(0);
     }
 
+    private void applyLocalCardBackgroundAndTheme() {
+        try {
+            currentThemeIndex = it.belloworld.mercurygram.razgram.RazGramPrefs.getGramCardTheme();
+            applyLocalCardTheme(currentThemeIndex, currentThemeIndex, 1f);
+            String bgPath = it.belloworld.mercurygram.razgram.RazGramPrefs.getGramCardBgPath();
+            if (!TextUtils.isEmpty(bgPath)) {
+                java.io.File f = new java.io.File(bgPath);
+                if (f.exists() && f.isFile() && f.length() > 0) {
+                    android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+                    bounds.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeFile(bgPath, bounds);
+                    int sample = 1;
+                    while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) {
+                        sample *= 2;
+                    }
+                    android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+                    opts.inSampleSize = sample;
+                    android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeFile(bgPath, opts);
+                    if (bmp != null) {
+                        if (customBgBitmap != null && customBgBitmap != bmp && !customBgBitmap.isRecycled()) {
+                            customBgBitmap.recycle();
+                        }
+                        customBgBitmap = bmp;
+                        card.setCustomBackgroundBitmap(bmp);
+                        return;
+                    }
+                }
+            }
+            card.setCustomBackgroundBitmap(null);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void applyLocalCardTheme(int fromTheme, int toTheme, float progress) {
         try {
             TL_stars.starGiftAttributeBackdrop fromB = it.belloworld.mercurygram.razgram.RazGramPrefs.getGramCardThemeBackdrop(fromTheme);
@@ -597,98 +661,6 @@ public class ProfileWalletCardDialog extends Dialog {
         }
     }
 
-    private void showLocalBalanceEditSheet() {
-        try {
-            android.content.Context ctx = getContext();
-            if (ctx == null) return;
-            BottomSheet sheet = new BottomSheet(ctx, true, fragment.getResourceProvider());
-            sheet.fixNavigationBarKey(Theme.key_dialogBackground);
-            android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
-            box.setOrientation(android.widget.LinearLayout.VERTICAL);
-            box.setPadding(dp(20), dp(14), dp(20), dp(16));
-
-            TextView title = new TextView(ctx);
-            title.setText(getString(R.string.RazGramCardEditBalance));
-            title.setTextSize(19);
-            title.setTypeface(AndroidUtilities.bold());
-            title.setTextColor(0xFFFFFFFF);
-            box.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-
-            android.widget.EditText input = new android.widget.EditText(ctx);
-            input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-            input.setTextColor(0xFFFFFFFF);
-            input.setHintTextColor(0x80FFFFFF);
-            input.setHint("0.1");
-            input.setText(String.valueOf(it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGramCount()));
-            input.setSelection(input.getText().length());
-            input.setPadding(dp(16), dp(12), dp(16), dp(12));
-            android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable();
-            inputBg.setColor(0xFF16202B);
-            inputBg.setCornerRadius(dp(16));
-            inputBg.setStroke(dp(1), 0x26FFFFFF);
-            input.setBackground(inputBg);
-            box.addView(input, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-
-            android.widget.LinearLayout quickRow = new android.widget.LinearLayout(ctx);
-            quickRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            double[] deltas = new double[]{0.1, 1.0, 10.0, 100.0};
-            String[] labels = new String[]{"+0.1", "+1", "+10", "+100"};
-            for (int i = 0; i < deltas.length; i++) {
-                final double delta = deltas[i];
-                TextView chip = new TextView(ctx);
-                chip.setText(labels[i]);
-                chip.setTextSize(13);
-                chip.setTypeface(AndroidUtilities.bold());
-                chip.setTextColor(0xFF5AC8FA);
-                chip.setGravity(Gravity.CENTER);
-                chip.setPadding(dp(10), dp(8), dp(10), dp(8));
-                android.graphics.drawable.GradientDrawable chipBg = new android.graphics.drawable.GradientDrawable();
-                chipBg.setColor(0xFF1A2A3A);
-                chipBg.setCornerRadius(dp(14));
-                chipBg.setStroke(dp(1), 0x3329A9EB);
-                chip.setBackground(chipBg);
-                chip.setOnClickListener(v -> {
-                    double cur = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGramCount();
-                    try {
-                        String raw = input.getText().toString().trim().replace(',', '.');
-                        if (!raw.isEmpty()) cur = Math.max(0.0, Double.parseDouble(raw));
-                    } catch (NumberFormatException ignored) {
-                    }
-                    double next = Math.round((cur + delta) * 1000.0) / 1000.0;
-                    input.setText(String.valueOf(next));
-                    input.setSelection(input.getText().length());
-                });
-                quickRow.addView(chip, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, i == 0 ? 0 : 6, 0, 0, 0));
-            }
-            box.addView(quickRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
-
-            ButtonWithCounterView saveBtn = new ButtonWithCounterView(ctx, fragment.getResourceProvider()).setRound();
-            saveBtn.setText(getString(R.string.OK), false);
-            saveBtn.setOnClickListener(v -> {
-                try {
-                    String raw = input.getText().toString().trim().replace(',', '.');
-                    double val = Double.parseDouble(raw);
-                    it.belloworld.mercurygram.razgram.RazGramPrefs.setLocalGramCount(val);
-                    it.belloworld.mercurygram.razgram.RazGramPrefs.setLocalGramEnabled(true);
-                    it.belloworld.mercurygram.razgram.RazGramPrefs.setGramCardActivated(true);
-                    profileCard.balance = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalGramNanograms();
-                    card.setProfileCard(fragment.getCurrentAccount(), cardUser, profileCard);
-                    updateLocalFiatSubtitle();
-                    anchor.setBalance(profileCard.balance);
-                    if (onLocalBalanceChanged != null) onLocalBalanceChanged.run();
-                } catch (Throwable ignored) {
-                }
-                sheet.dismiss();
-            });
-            box.addView(saveBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
-
-            sheet.setCustomView(box);
-            sheet.setBackgroundColor(0xFF0E141B);
-            sheet.show();
-        } catch (Throwable ignored) {
-        }
-    }
-
     private void finishDismiss() {
         if (closed) return;
         closed = true;
@@ -696,7 +668,13 @@ public class ProfileWalletCardDialog extends Dialog {
         card.setLayerType(View.LAYER_TYPE_NONE, null);
         anchor.setEjectProgress(0);
         super.dismiss();
-        stickers.dispose();
+        if (stickers != null) {
+            stickers.dispose();
+        }
+        if (customBgBitmap != null && !customBgBitmap.isRecycled()) {
+            customBgBitmap.recycle();
+            customBgBitmap = null;
+        }
         buttonBlur.setBitmap(null);
         // Drop references after the window is detached; RenderThread may still hold the last frame.
         blurBitmap = null;

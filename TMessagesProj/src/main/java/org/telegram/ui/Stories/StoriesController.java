@@ -1339,6 +1339,9 @@ public class StoriesController {
         userStories.max_read_id = newReadId;
         dialogIdToMaxReadId.put(dialogId, newReadId);
         if (newReadId > currentReadId) {
+            if (it.belloworld.mercurygram.razgram.RazGramPrefs.isGhostAnonStories()) {
+                return false;
+            }
             if (!profile) {
                 storiesStorage.updateMaxReadId(dialogId, newReadId);
             }

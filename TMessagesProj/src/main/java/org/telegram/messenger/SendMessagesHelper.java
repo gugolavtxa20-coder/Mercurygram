@@ -4499,6 +4499,17 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (it.belloworld.mercurygram.vault.MgVault.interceptSend(currentAccount, sendMessageParams)) {
             return;
         }
+        try {
+            if (sendMessageParams.peer != 0 && it.belloworld.mercurygram.razgram.RazGramPrefs.isGhostNoRead() && it.belloworld.mercurygram.razgram.RazGramPrefs.isGhostReadOnReply()) {
+                it.belloworld.mercurygram.razgram.RazGramPrefs.ghostBypassReadOnce = true;
+                try {
+                    MessagesController.getInstance(currentAccount).markDialogAsReadNow(sendMessageParams.peer, 0);
+                } finally {
+                    it.belloworld.mercurygram.razgram.RazGramPrefs.ghostBypassReadOnce = false;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
         String message = sendMessageParams.message;

@@ -52,6 +52,7 @@ import it.belloworld.mercurygram.HiddenAccountHelper;
 import it.belloworld.mercurygram.MgMessageHistory;
 import it.belloworld.mercurygram.MgUpdateChecker;
 import it.belloworld.mercurygram.push.MgEmbeddedFcmDistributor;
+import it.belloworld.mercurygram.razgram.RazGramGhostSettingsActivity;
 import it.belloworld.mercurygram.razgram.RazGramPrefs;
 import it.belloworld.mercurygram.razgram.RazGramRareGiftsSheet;
 import it.belloworld.mercurygram.transcribe.MgWhisperModel;
@@ -144,6 +145,10 @@ public class MercurygramSettingsActivity extends UniversalFragment {
     private static final int ID_RG_COLLECTIBLE_PHONE_EDIT = 134;
     private static final int ID_RG_COLLECTIBLE_USERNAMES_ENABLED = 135;
     private static final int ID_RG_COLLECTIBLE_USERNAMES_EDIT = 136;
+    private static final int ID_RG_GHOST_MODE = 137;
+    private static final int ID_RG_VERIFIED_BADGE = 138;
+    private static final int ID_RG_CARD_BG_CLEAR = 139;
+    private static final int ID_RG_FONT_PICK = 140;
 
     private static final String REPO_URL = "https://github.com/gugolavtxa20-coder/Mercurygram";
 
@@ -183,16 +188,32 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 R.drawable.msg_theme,
                 LocaleController.getString(R.string.RazGramThemePicker),
                 ""));
-        items.add(UItem.asButtonCheck(ID_USE_SYSTEM_FONT,
-                        LocaleController.getString(R.string.MercurygramUseSystemFont),
-                        LocaleController.getString(R.string.RazGramUseSystemFontSub))
-                .setChecked(SharedConfig.useSystemFont));
         items.add(UItem.asButton(ID_EMOJI_PACK,
                 R.drawable.msg_emoji_smiles,
                 LocaleController.getString(R.string.MercurygramEmojiTitle),
                 emojiPackShortLabel()));
         items.add(UItem.asShadow(MgSettingsScope.withAllAccountsNote(
                 LocaleController.getString(R.string.RazGramEmojiPackSub))));
+
+        // === Dedicated Section: Шрифты (отдельно от Призрака) ===
+        items.add(UItem.asHeader(LocaleController.getString(R.string.RazGramSectionFonts)));
+        items.add(UItem.asButton(ID_RG_FONT_PICK,
+                R.drawable.msg_palette,
+                LocaleController.getString(R.string.RazGramFontCurrent),
+                currentFontLabel()));
+        items.add(UItem.asButtonCheck(ID_USE_SYSTEM_FONT,
+                        LocaleController.getString(R.string.MercurygramUseSystemFont),
+                        LocaleController.getString(R.string.RazGramUseSystemFontSub))
+                .setChecked(SharedConfig.useSystemFont));
+        items.add(UItem.asShadow(LocaleController.getString(R.string.RazGramFontRestartHint)));
+
+        // === Section: Режим призрака (отдельный экран) ===
+        items.add(UItem.asHeader(LocaleController.getString(R.string.RazGramGhostTitle)));
+        items.add(UItem.asButton(ID_RG_GHOST_MODE,
+                R.drawable.msg_secret,
+                LocaleController.getString(R.string.RazGramGhostTitle),
+                RazGramPrefs.isGhostEnabled() ? LocaleController.getString(R.string.RazGramGhostMaster) : LocaleController.getString(R.string.RazGramGhostSub)));
+        items.add(UItem.asShadow(null));
 
         // === Section 2: Чаты и папки ===
         items.add(UItem.asHeader(LocaleController.getString(R.string.RazGramSectionChatsFolders)));
@@ -242,6 +263,10 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                         LocaleController.getString(R.string.RazGramLocalPremiumBadge),
                         LocaleController.getString(R.string.RazGramLocalPremiumBadgeSub))
                 .setChecked(RazGramPrefs.isLocalPremiumBadge()));
+        items.add(UItem.asButtonCheck(ID_RG_VERIFIED_BADGE,
+                        LocaleController.getString(R.string.RazGramVerifiedBadge),
+                        LocaleController.getString(R.string.RazGramVerifiedBadgeSub))
+                .setChecked(RazGramPrefs.isLocalVerifiedBadge()));
         items.add(UItem.asButton(ID_RG_PROFILE_STYLE,
                 R.drawable.settings_premium,
                 LocaleController.getString(R.string.RazGramProfileStyle),
@@ -262,6 +287,12 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 .setChecked(RazGramPrefs.isLocalGramEnabled()));
         if (RazGramPrefs.isLocalGramEnabled()) {
             items.add(UItem.asCustom(ID_RG_GRAM_CARD, createGramWalletCard()));
+            if (!RazGramPrefs.getGramCardBgPath().isEmpty()) {
+                items.add(UItem.asButton(ID_RG_CARD_BG_CLEAR,
+                        R.drawable.msg_delete,
+                        LocaleController.getString(R.string.RazGramCardGalleryClear),
+                        ""));
+            }
         }
         items.add(UItem.asButtonCheck(ID_RG_COLLECTIBLE_PHONE_ENABLED,
                         LocaleController.getString(R.string.RazGramCollectiblePhone),
@@ -707,6 +738,21 @@ public class MercurygramSettingsActivity extends UniversalFragment {
             case ID_RG_LOCAL_GRAM_COUNT:
                 showLocalGramCountDialog();
                 break;
+            case ID_RG_GHOST_MODE:
+                presentFragment(new RazGramGhostSettingsActivity());
+                break;
+            case ID_RG_VERIFIED_BADGE:
+                RazGramPrefs.setLocalVerifiedBadge(!RazGramPrefs.isLocalVerifiedBadge());
+                getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL);
+                refreshList();
+                break;
+            case ID_RG_CARD_BG_CLEAR:
+                RazGramPrefs.setGramCardBgPath("");
+                refreshList();
+                break;
+            case ID_RG_FONT_PICK:
+                showFontPickerSheet();
+                break;
             case ID_RG_COLLECTIBLE_PHONE_ENABLED:
                 RazGramPrefs.setCollectiblePhoneEnabled(!RazGramPrefs.isCollectiblePhoneEnabled());
                 refreshList();
@@ -858,6 +904,7 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 break;
             case ID_USE_SYSTEM_FONT:
                 SharedConfig.toggleUseSystemFont();
+                RazGramPrefs.setCustomFontMode(SharedConfig.useSystemFont ? RazGramPrefs.FONT_MODE_SYSTEM : RazGramPrefs.FONT_MODE_DEFAULT);
                 refreshList();
                 break;
             case ID_HIDE_STORIES:
@@ -1102,6 +1149,85 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                     }
                 })
                 .create());
+    }
+
+    private static String currentFontLabel() {
+        int mode = RazGramPrefs.getCustomFontMode();
+        if (mode == RazGramPrefs.FONT_MODE_CUSTOM) return LocaleController.getString(R.string.RazGramFontCustom);
+        if (mode == RazGramPrefs.FONT_MODE_SYSTEM || SharedConfig.useSystemFont) return LocaleController.getString(R.string.RazGramFontSystem);
+        return LocaleController.getString(R.string.RazGramFontDefault);
+    }
+
+    private void showFontPickerSheet() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        org.telegram.ui.ActionBar.BottomSheet sheet = new org.telegram.ui.ActionBar.BottomSheet(context, true, getResourceProvider());
+        sheet.fixNavigationBarKey(Theme.key_dialogBackground);
+        sheet.setBackgroundColor(0xFF0E141B);
+
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(16), AndroidUtilities.dp(20), AndroidUtilities.dp(18));
+
+        TextView title = new TextView(context);
+        title.setText(LocaleController.getString(R.string.RazGramSectionFonts));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19);
+        title.setTypeface(AndroidUtilities.bold());
+        title.setTextColor(Color.WHITE);
+        box.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        String[] labels = new String[]{
+                LocaleController.getString(R.string.RazGramFontDefault),
+                LocaleController.getString(R.string.RazGramFontSystem),
+                LocaleController.getString(R.string.RazGramFontPickTtf)
+        };
+        int curMode = RazGramPrefs.getCustomFontMode();
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            TextView row = new TextView(context);
+            boolean active = (idx == curMode) || (idx == 1 && SharedConfig.useSystemFont && curMode != RazGramPrefs.FONT_MODE_CUSTOM);
+            row.setText((active ? "✓  " : "") + labels[i]);
+            row.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            row.setTypeface(active ? AndroidUtilities.bold() : Typeface.DEFAULT);
+            row.setTextColor(active ? 0xFF5AC8FA : Color.WHITE);
+            row.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(active ? 0xFF1A2A3A : 0xFF16202B);
+            bg.setCornerRadius(AndroidUtilities.dp(14));
+            bg.setStroke(AndroidUtilities.dp(1), active ? 0x5529A9EB : 0x1AFFFFFF);
+            row.setBackground(bg);
+            row.setOnClickListener(v -> {
+                if (idx == 0) {
+                    RazGramPrefs.setCustomFontMode(RazGramPrefs.FONT_MODE_DEFAULT);
+                    if (SharedConfig.useSystemFont) SharedConfig.toggleUseSystemFont();
+                    Toast.makeText(context, LocaleController.getString(R.string.RazGramFontRestartHint), Toast.LENGTH_SHORT).show();
+                    refreshList();
+                    sheet.dismiss();
+                } else if (idx == 1) {
+                    RazGramPrefs.setCustomFontMode(RazGramPrefs.FONT_MODE_SYSTEM);
+                    if (!SharedConfig.useSystemFont) SharedConfig.toggleUseSystemFont();
+                    Toast.makeText(context, LocaleController.getString(R.string.RazGramFontRestartHint), Toast.LENGTH_SHORT).show();
+                    refreshList();
+                    sheet.dismiss();
+                } else {
+                    sheet.dismiss();
+                    try {
+                        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+                        intent.setType("*/*");
+                        intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                        if (getParentActivity() != null) {
+                            org.telegram.ui.LaunchActivity.onRazGramFontPicked = this::refreshList;
+                            getParentActivity().startActivityForResult(intent, org.telegram.ui.LaunchActivity.REQUEST_CODE_RAZGRAM_FONT_TTF);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            box.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+        }
+
+        sheet.setCustomView(box);
+        showDialog(sheet);
     }
 
     private void showCollectiblePhoneSheet() {

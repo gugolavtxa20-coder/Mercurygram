@@ -6849,8 +6849,71 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         return rightActionBarLayout;
     }
 
+    public static final int REQUEST_CODE_RAZGRAM_CARD_BG = 9481;
+    public static final int REQUEST_CODE_RAZGRAM_FONT_TTF = 9482;
+    public static Runnable onRazGramCardBgPicked;
+    public static Runnable onRazGramFontPicked;
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_CODE_RAZGRAM_CARD_BG && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            final android.net.Uri uri = data.getData();
+            org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+                try {
+                    java.io.File out = new java.io.File(ApplicationLoader.getFilesDirFixed(), "razgram_card_bg.jpg");
+                    try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+                         java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                        if (in != null) {
+                            byte[] buf = new byte[8192];
+                            int len;
+                            while ((len = in.read(buf)) > 0) os.write(buf, 0, len);
+                        }
+                    }
+                    if (out.exists() && out.length() > 0) {
+                        it.belloworld.mercurygram.razgram.RazGramPrefs.setGramCardBgPath(out.getAbsolutePath());
+                        AndroidUtilities.runOnUIThread(() -> {
+                            Runnable cb = onRazGramCardBgPicked;
+                            onRazGramCardBgPicked = null;
+                            if (cb != null) cb.run();
+                        });
+                    }
+                } catch (Throwable ignored) {
+                }
+            });
+            return;
+        }
+        if (requestCode == REQUEST_CODE_RAZGRAM_FONT_TTF && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            final android.net.Uri uri = data.getData();
+            org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+                try {
+                    java.io.File out = new java.io.File(ApplicationLoader.getFilesDirFixed(), "razgram_custom_font.ttf");
+                    try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+                         java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                        if (in != null) {
+                            byte[] buf = new byte[8192];
+                            int len;
+                            while ((len = in.read(buf)) > 0) os.write(buf, 0, len);
+                        }
+                    }
+                    android.graphics.Typeface tf = android.graphics.Typeface.createFromFile(out);
+                    if (tf != null) {
+                        it.belloworld.mercurygram.razgram.RazGramPrefs.setCustomFontPath(out.getAbsolutePath());
+                        it.belloworld.mercurygram.razgram.RazGramPrefs.setCustomFontMode(it.belloworld.mercurygram.razgram.RazGramPrefs.FONT_MODE_CUSTOM);
+                        SharedConfig.useSystemFont = false;
+                        AndroidUtilities.runOnUIThread(() -> {
+                            android.widget.Toast.makeText(LaunchActivity.this, LocaleController.getString(R.string.RazGramFontLoaded), android.widget.Toast.LENGTH_SHORT).show();
+                            Runnable cb = onRazGramFontPicked;
+                            onRazGramFontPicked = null;
+                            if (cb != null) cb.run();
+                        });
+                        return;
+                    }
+                } catch (Throwable ignored) {
+                }
+                AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(LaunchActivity.this, LocaleController.getString(R.string.RazGramFontFailed), android.widget.Toast.LENGTH_SHORT).show());
+            });
+            return;
+        }
         if (SharedConfig.passcodeHash.length() != 0 && SharedConfig.lastPauseTime != 0) {
             SharedConfig.lastPauseTime = 0;
             if (BuildVars.LOGS_ENABLED) {

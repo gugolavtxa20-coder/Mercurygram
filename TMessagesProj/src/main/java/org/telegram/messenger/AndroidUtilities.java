@@ -2497,6 +2497,13 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        try {
+            Typeface custom = it.belloworld.mercurygram.razgram.RazGramPrefs.getCustomTypeface();
+            if (custom != null) {
+                return custom;
+            }
+        } catch (Throwable ignored) {
+        }
         if (SharedConfig.useSystemFont) {
             Typeface sys = it.belloworld.mercurygram.MgSystemFont.typefaceFor(assetPath);
             if (sys != null) {

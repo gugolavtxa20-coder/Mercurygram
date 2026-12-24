@@ -55,6 +55,18 @@ public class FragmentUsernameBottomSheet {
         TL_fragment.TL_collectibleInfo info,
         Theme.ResourcesProvider resourcesProvider
     ) {
+        open(context, type, name, owner, info, resourcesProvider, null);
+    }
+
+    public static void open(
+        Context context,
+        int type,
+        String name,
+        TLObject owner,
+        TL_fragment.TL_collectibleInfo info,
+        Theme.ResourcesProvider resourcesProvider,
+        Runnable onOpenRazMarket
+    ) {
         BottomSheet sheet = new BottomSheet(context, false, resourcesProvider);
         sheet.fixNavigationBarKey(Theme.key_dialogBackground);
 
@@ -161,9 +173,14 @@ public class FragmentUsernameBottomSheet {
         layout.addView(descriptionView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 0, 32, 19));
 
         ButtonWithCounterView button = new ButtonWithCounterView(context, resourcesProvider).setRound();
-        button.setText(getString(R.string.FragmentUsernameOpen), false);
+        button.setText(getString(onOpenRazMarket != null ? R.string.RazGramOpenRazMarket : R.string.FragmentUsernameOpen), false);
         button.setOnClickListener(v -> {
-            Browser.openUrl(context, info.url);
+            if (onOpenRazMarket != null) {
+                sheet.dismiss();
+                onOpenRazMarket.run();
+            } else {
+                Browser.openUrl(context, info.url);
+            }
         });
         layout.addView(button, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 6, 0, 6, 0));
 
