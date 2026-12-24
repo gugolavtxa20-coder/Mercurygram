@@ -3267,6 +3267,7 @@ public class StarsController {
             if (priceStars <= 0) {
                 priceStars = Math.max(0L, gift.stars);
             }
+            final long finalPriceStars = priceStars;
             final long localBalance = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalStarsCount();
             final String recipientName = DialogObject.getName(currentAccount, dialogId);
             if (localBalance < priceStars) {
@@ -3378,7 +3379,7 @@ public class StarsController {
                                 profileActivity.scrollToSharedMedia();
                             }
                         }, 200);
-                        BulletinFactory.of(profileActivity).createSimpleBulletin(R.raw.gift, getString(R.string.StarsGiftCompleted), AndroidUtilities.replaceTags(formatPluralString("StarsGiftCompletedText", (int) priceStars))).show(false);
+                        BulletinFactory.of(profileActivity).createSimpleBulletin(R.raw.gift, getString(R.string.StarsGiftCompleted), AndroidUtilities.replaceTags(formatPluralString("StarsGiftCompletedText", (int) finalPriceStars))).show(false);
                     });
                     fragment.presentFragment(profileActivity);
                 }
