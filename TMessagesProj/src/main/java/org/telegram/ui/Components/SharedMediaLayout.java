@@ -1679,7 +1679,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             this.initialTab = TAB_VOICE;
         } else if (userInfo != null && userInfo.stories_pinned_available || chatInfo != null && chatInfo.stories_pinned_available || isStoriesView()) {
             this.initialTab = getInitialTab();
-        } else if (userInfo != null && userInfo.stargifts_count > 0 || chatInfo != null && chatInfo.stargifts_count > 0 || (dialog_id == UserConfig.getInstance(currentAccount).getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGiftsEnabled() && it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalSavedGiftsCount() > 0)) {
+        } else if (userInfo != null && userInfo.stargifts_count > 0 || chatInfo != null && chatInfo.stargifts_count > 0 || (parent != null && did == UserConfig.getInstance(parent.getCurrentAccount()).getClientUserId() && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGiftsEnabled() && it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalSavedGiftsCount() > 0)) {
             this.initialTab = TAB_GIFTS;
         } else if (initialTab != -1 && topicId == 0) {
             this.initialTab = initialTab;
@@ -6795,7 +6795,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         boolean hasEditBotPreviews = user != null && user.bot && user.bot_has_main_app && user.bot_can_edit;
         boolean hasBotPreviews = user != null && user.bot && !user.bot_can_edit && (userInfo != null && userInfo.bot_info != null && userInfo.bot_info.has_preview_medias) && !hasEditBotPreviews;
         boolean hasStories = (DialogObject.isUserDialog(dialog_id) || DialogObject.isChatDialog(dialog_id)) && !DialogObject.isEncryptedDialog(dialog_id) && (userInfo != null && userInfo.stories_pinned_available || info != null && info.stories_pinned_available || isStoriesView()) && includeStories();
-        boolean hasLocalGifts = dialog_id == UserConfig.getInstance(currentAccount).getClientUserId()
+        boolean hasLocalGifts = profileActivity != null
+                && dialog_id == UserConfig.getInstance(profileActivity.getCurrentAccount()).getClientUserId()
                 && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGiftsEnabled()
                 && it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalSavedGiftsCount() > 0;
         boolean hasGifts = giftsContainer != null && (userInfo != null && userInfo.stargifts_count > 0 || info != null && info.stargifts_count > 0 || hasLocalGifts);

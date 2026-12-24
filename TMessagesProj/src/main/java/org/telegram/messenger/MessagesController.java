@@ -2473,9 +2473,6 @@ public class MessagesController extends BaseController implements NotificationCe
             if (new_emoji_status instanceof TLRPC.TL_emojiStatus) {
                 docId = ((TLRPC.TL_emojiStatus) new_emoji_status).document_id;
                 until = ((TLRPC.TL_emojiStatus) new_emoji_status).until;
-            } else if (new_emoji_status instanceof TLRPC.TL_emojiStatusUntil) {
-                docId = ((TLRPC.TL_emojiStatusUntil) new_emoji_status).document_id;
-                until = ((TLRPC.TL_emojiStatusUntil) new_emoji_status).until;
             }
             it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalEmojiStatus(docId, until);
             TLRPC.User user = getUserConfig().getCurrentUser();
