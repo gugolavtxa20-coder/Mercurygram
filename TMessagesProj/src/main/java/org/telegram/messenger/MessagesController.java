@@ -5319,7 +5319,14 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public TLRPC.UserFull getUserFull(long uid) {
-        return fullUsers.get(uid);
+        TLRPC.UserFull uf = fullUsers.get(uid);
+        if (uf != null && uid == getUserConfig().getClientUserId()) {
+            try {
+                it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedBusinessSettings(uf);
+            } catch (Throwable ignored) {
+            }
+        }
+        return uf;
     }
 
     public TLRPC.ChatFull getChatFull(long chatId) {

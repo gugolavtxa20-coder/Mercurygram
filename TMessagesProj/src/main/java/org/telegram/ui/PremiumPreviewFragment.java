@@ -1135,6 +1135,49 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
     }
 
     public static void buyPremium(BaseFragment fragment, SubscriptionTier tier, String source, boolean forcePremium, BillingFlowParams.SubscriptionUpdateParams updateParams) {
+        final int account = fragment == null ? UserConfig.selectedAccount : fragment.getCurrentAccount();
+        // RazGram: handle Premium activation / extension completely locally (no @PremiumBot or billing)
+        try {
+            final TLRPC.User rgMe = UserConfig.getInstance(account).getCurrentUser();
+            final boolean rgRealServerPremium = rgMe != null && rgMe.premium;
+            if (!rgRealServerPremium) {
+                int months = tier != null && tier.getMonths() > 0 ? tier.getMonths() : 12;
+                it.belloworld.mercurygram.razgram.RazGramPrefs.activateLocalPremium(months);
+                if (rgMe != null) {
+                    it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(rgMe);
+                    NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.userEmojiStatusUpdated, rgMe);
+                }
+                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.updateInterfaces,
+                        MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_EMOJI_STATUS | MessagesController.UPDATE_MASK_ALL);
+                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.premiumPromoUpdated);
+                String untilStr = it.belloworld.mercurygram.razgram.RazGramPrefs.formatLocalPremiumUntil();
+                String toast = LocaleController.formatString(R.string.RazGramLocalPremiumActivated, months, untilStr);
+                if (fragment != null) {
+                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.star_premium_2, toast).show(true);
+                    if (fragment instanceof PremiumPreviewFragment) {
+                        PremiumPreviewFragment ppf = (PremiumPreviewFragment) fragment;
+                        if (ppf.backgroundView != null) {
+                            ppf.backgroundView.updatePremiumTiers();
+                        }
+                        ppf.updateButtonText(true);
+                        if (ppf.listView != null && ppf.listView.getAdapter() != null) {
+                            ppf.listView.getAdapter().notifyDataSetChanged();
+                        }
+                        if (ppf.backgroundView != null && ppf.backgroundView.subtitleView != null) {
+                            ppf.backgroundView.subtitleView.setText(LocaleController.formatString(
+                                    R.string.RazGramLocalPremiumActiveUntil,
+                                    untilStr,
+                                    it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalPremiumMonths()));
+                        }
+                    }
+                }
+                if (LaunchActivity.instance != null && LaunchActivity.instance.getFireworksOverlay() != null) {
+                    LaunchActivity.instance.getFireworksOverlay().start(true);
+                }
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
         if (BuildVars.IS_BILLING_UNAVAILABLE) {
             if (fragment == null) {
                 new PremiumNotAvailableBottomSheet(fragment).show();
@@ -1143,7 +1186,6 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             }
             return;
         }
-        final int account = fragment == null ? UserConfig.selectedAccount : fragment.getCurrentAccount();
         if (MessagesController.getInstance(account).isFrozen()) {
             AccountFrozenAlert.show(account);
             return;
@@ -1457,7 +1499,9 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             showAdsInfoRow = rowCount++;
         }
 
-        AndroidUtilities.updateViewVisibilityAnimated(buttonContainer, !getUserConfig().isPremium() || currentSubscriptionTier != null && currentSubscriptionTier.getMonths() < subscriptionTiers.get(selectedTierIndex).getMonths() && !forcePremium, 1f, false);
+        final TLRPC.User rgMeVis = getUserConfig().getCurrentUser();
+        final boolean rgLocalOnlyPremium = (rgMeVis == null || !rgMeVis.premium) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge();
+        AndroidUtilities.updateViewVisibilityAnimated(buttonContainer, rgLocalOnlyPremium || !getUserConfig().isPremium() || currentSubscriptionTier != null && selectedTierIndex >= 0 && selectedTierIndex < subscriptionTiers.size() && currentSubscriptionTier.getMonths() < subscriptionTiers.get(selectedTierIndex).getMonths() && !forcePremium, 1f, false);
 
         int buttonHeight = buttonContainer.getVisibility() == View.VISIBLE ? dp(64) : 0;
         layoutManager.setAdditionalHeight(buttonHeight + statusBarHeight - dp(16));
@@ -1933,7 +1977,9 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                         }
                     }
 
-                    AndroidUtilities.updateViewVisibilityAnimated(buttonContainer, !getUserConfig().isPremium() || currentSubscriptionTier != null && currentSubscriptionTier.getMonths() < subscriptionTiers.get(selectedTierIndex).getMonths() && !forcePremium);
+                    final TLRPC.User rgMeTier = getUserConfig().getCurrentUser();
+                    final boolean rgLocalOnlyTier = (rgMeTier == null || !rgMeTier.premium) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge();
+                    AndroidUtilities.updateViewVisibilityAnimated(buttonContainer, rgLocalOnlyTier || !getUserConfig().isPremium() || currentSubscriptionTier != null && currentSubscriptionTier.getMonths() < subscriptionTiers.get(selectedTierIndex).getMonths() && !forcePremium);
                 }
             });
             Path path = new Path();
@@ -1986,20 +2032,29 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             selectedTierIndex = -1;
             currentSubscriptionTier = null;
             long pricePerYearMax = 0;
+            final TLRPC.User rgMeTiers = getUserConfig().getCurrentUser();
+            final boolean rgRealServerPrem = rgMeTiers != null && rgMeTiers.premium;
+            final boolean rgLocalPremActive = !rgRealServerPrem && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge();
             if (getMediaDataController().getPremiumPromo() != null) {
+                int localMonths = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalPremiumMonths();
                 for (TLRPC.TL_premiumSubscriptionOption option : getMediaDataController().getPremiumPromo().period_options) {
-                    if (getUserConfig().isPremium() && !option.can_purchase_upgrade && !option.current) {
+                    if (rgRealServerPrem && !option.can_purchase_upgrade && !option.current) {
                         continue;
                     }
 
                     SubscriptionTier subscriptionTier = new SubscriptionTier(option);
                     subscriptionTiers.add(subscriptionTier);
-                    if (selectAnnualByDefault) {
+                    if (rgLocalPremActive) {
+                        if (option.months == localMonths) {
+                            currentSubscriptionTier = subscriptionTier;
+                            selectedTierIndex = subscriptionTiers.size() - 1;
+                        }
+                    } else if (selectAnnualByDefault) {
                         if (option.months == 12) {
                             selectedTierIndex = subscriptionTiers.size() - 1;
                         }
                     }
-                    if (option.current) {
+                    if (!rgLocalPremActive && option.current) {
                         currentSubscriptionTier = subscriptionTier;
                     }
                     if (BuildVars.useInvoiceBilling()) {
@@ -2009,13 +2064,16 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                     }
                 }
             }
-            if (BuildVars.useInvoiceBilling() && getUserConfig().isPremium()) {
+            if (rgLocalPremActive && selectedTierIndex < 0 && !subscriptionTiers.isEmpty()) {
+                selectedTierIndex = subscriptionTiers.size() - 1;
+            }
+            if (BuildVars.useInvoiceBilling() && rgRealServerPrem) {
                 subscriptionTiers.clear();
                 currentSubscriptionTier = null;
-            } else if (!BuildVars.useInvoiceBilling() && currentSubscriptionTier != null && !Objects.equals(BillingController.getInstance().getLastPremiumTransaction(),
+            } else if (!rgLocalPremActive && (!BuildVars.useInvoiceBilling() && currentSubscriptionTier != null && !Objects.equals(BillingController.getInstance().getLastPremiumTransaction(),
                     currentSubscriptionTier.subscriptionOption != null ? currentSubscriptionTier.subscriptionOption.transaction != null ?
                             currentSubscriptionTier.subscriptionOption.transaction.replaceAll(TRANSACTION_PATTERN, "$1") : null : null) ||
-                                currentSubscriptionTier != null && currentSubscriptionTier.getMonths() == 12) {
+                                currentSubscriptionTier != null && currentSubscriptionTier.getMonths() == 12)) {
                 subscriptionTiers.clear();
                 currentSubscriptionTier = null;
             }
@@ -2131,6 +2189,23 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
     private void updateButtonText(boolean animated) {
         if (premiumButtonView == null) {
+            return;
+        }
+        final TLRPC.User rgMeBtn = getUserConfig().getCurrentUser();
+        final boolean rgLocalBtn = (rgMeBtn == null || !rgMeBtn.premium) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge();
+        if (rgLocalBtn) {
+            String untilStr = it.belloworld.mercurygram.razgram.RazGramPrefs.formatLocalPremiumUntil();
+            if (backgroundView != null && backgroundView.subtitleView != null) {
+                backgroundView.subtitleView.setText(LocaleController.formatString(
+                        R.string.RazGramLocalPremiumActiveUntil,
+                        untilStr,
+                        it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalPremiumMonths()));
+            }
+            final SubscriptionTier chosen = (selectedTierIndex >= 0 && selectedTierIndex < subscriptionTiers.size())
+                    ? subscriptionTiers.get(selectedTierIndex) : null;
+            premiumButtonView.setButton(LocaleController.getString(R.string.RazGramLocalPremiumExtend), null, animated);
+            premiumButtonView.setFlickerDisabled(false);
+            buttonContainerInternal.setOnClickListener(v -> buyPremium(this, chosen, "settings", true, null));
             return;
         }
         if (getUserConfig().isPremium() && currentSubscriptionTier != null && selectedTierIndex < subscriptionTiers.size() && subscriptionTiers.get(selectedTierIndex).getMonths() < currentSubscriptionTier.getMonths()) {

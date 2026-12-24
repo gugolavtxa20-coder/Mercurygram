@@ -4510,9 +4510,12 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         this.slug = slug;
         this.slugStarGift = gift;
         this.giftsList = list;
+        if (savedStarGift != null && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalSavedGift(savedStarGift) && gift != null) {
+            it.belloworld.mercurygram.razgram.RazGramPrefs.sanitizeLocalStarGift(gift, UserConfig.getInstance(currentAccount).getClientUserId(), false);
+        }
         // the sheet of a wallet transaction tells what happened and closes with OK: it never offers to buy the gift,
         // even when someone has it on sale now
-        this.resale = walletTransaction == null && gift.resell_amount != null && !isMine(currentAccount, DialogObject.getPeerDialogId(gift.owner_id)) && !isHiddenOnchainLot(currentAccount, gift) && !isMyOnchainLot(gift);
+        this.resale = walletTransaction == null && !(savedStarGift != null && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalSavedGift(savedStarGift)) && gift.resell_amount != null && !isMine(currentAccount, DialogObject.getPeerDialogId(gift.owner_id)) && !isHiddenOnchainLot(currentAccount, gift) && !isMyOnchainLot(gift);
 
         if (!rolling && roller != null && roller.isRolling() && roller.rollingGift != null && roller.rollingGift.id != gift.id) {
             roller.detach();

@@ -2564,6 +2564,9 @@ public class StarsController {
                 if (body.length() > 0) body.append("\n");
                 body.append(url);
             }
+            if (body.length() > 0) {
+                body.append("\n#RazGramGift");
+            }
             message.message = body.toString();
 
             TLRPC.TL_webPage wp = new TLRPC.TL_webPage();
@@ -2882,10 +2885,11 @@ public class StarsController {
 
             // 2) Record native local SavedStarGift when purchasing for self (never pinned/orbiting avatar)
             if (targetDialogId == selfId) {
+                TL_stars.StarGift ownedCopy = it.belloworld.mercurygram.razgram.RazGramPrefs.sanitizeLocalStarGift(gift, selfId, true);
                 TL_stars.TL_savedStarGift saved = new TL_stars.TL_savedStarGift();
                 saved.saved_id = it.belloworld.mercurygram.razgram.RazGramPrefs.LOCAL_SAVED_ID_BASE - System.currentTimeMillis();
                 saved.flags |= 2048; // FLAG_11: saved_id
-                saved.gift = gift;
+                saved.gift = ownedCopy != null ? ownedCopy : gift;
                 saved.date = now;
                 saved.convert_stars = gift.convert_stars;
                 if (gift.convert_stars > 0) {
@@ -3292,10 +3296,11 @@ public class StarsController {
             it.belloworld.mercurygram.razgram.RazGramPrefs.setLocalStarsCount(localBalance - priceStars);
 
             if (targetDialogId == selfId) {
+                TL_stars.StarGift ownedCopy = it.belloworld.mercurygram.razgram.RazGramPrefs.sanitizeLocalStarGift(gift, selfId, true);
                 TL_stars.TL_savedStarGift saved = new TL_stars.TL_savedStarGift();
                 saved.saved_id = it.belloworld.mercurygram.razgram.RazGramPrefs.LOCAL_SAVED_ID_BASE - System.currentTimeMillis();
                 saved.flags |= 2048; // FLAG_11: saved_id
-                saved.gift = gift;
+                saved.gift = ownedCopy != null ? ownedCopy : gift;
                 saved.date = now;
                 saved.convert_stars = gift.convert_stars;
                 if (gift.convert_stars > 0) {

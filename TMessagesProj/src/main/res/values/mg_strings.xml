@@ -460,4 +460,8 @@
     <string name="RazGramShopItemCrown">Royal Crown</string>
     <string name="RazGramProfileGiftsTitle">RazGram Gifts</string>
     <string name="RazGramProfileGiftsOpenShop">Open Shop</string>
+    <string name="RazGramLocalPremiumActiveUntil">Local RazGram Premium active until %1$s (%2$d mo.)</string>
+    <string name="RazGramLocalPremiumActivated">Local RazGram Premium activated for %1$d mo. (until %2$s)</string>
+    <string name="RazGramLocalPremiumExtend">Extend / Upgrade locally</string>
+    <string name="RazGramLocalBusinessSaved">Saved locally in RazGram</string>
 </resources>

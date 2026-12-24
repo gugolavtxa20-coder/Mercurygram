@@ -8,14 +8,20 @@ import org.json.JSONArray;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.SerializedData;
+import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_account;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.ActionBar.Theme;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.Locale;
 
 /**
  * Local client-side preferences and cockatiel palette for RazGram.
@@ -77,6 +83,14 @@ public final class RazGramPrefs {
     private static final String KEY_LOCAL_EMOJI_STATUS_ID = "rg_local_emoji_status_id";
     private static final String KEY_LOCAL_EMOJI_STATUS_UNTIL = "rg_local_emoji_status_until";
     private static final String KEY_LOCAL_EMOJI_STATUS_TL = "rg_local_emoji_status_tl";
+    private static final String KEY_LOCAL_PREMIUM_MONTHS = "rg_local_premium_months";
+    private static final String KEY_LOCAL_PREMIUM_UNTIL = "rg_local_premium_until";
+    private static final String KEY_LOCAL_NAME_COLLECTIBLE_TL = "rg_local_name_collectible_tl";
+    private static final String KEY_LOCAL_BIZ_HOURS_TL = "rg_biz_hours_tl";
+    private static final String KEY_LOCAL_BIZ_LOC_TL = "rg_biz_loc_tl";
+    private static final String KEY_LOCAL_BIZ_GREET_TL = "rg_biz_greet_tl";
+    private static final String KEY_LOCAL_BIZ_AWAY_TL = "rg_biz_away_tl";
+    private static final String KEY_LOCAL_BIZ_INTRO_TL = "rg_biz_intro_tl";
 
     public static final long LOCAL_SAVED_ID_BASE = -1_000_000_000L;
     public static final String LOCAL_TX_PREFIX = "rg_local_";
@@ -474,6 +488,12 @@ public final class RazGramPrefs {
                         TL_stars.SavedStarGift g = TL_stars.SavedStarGift.TLdeserialize(data, ctor, false);
                         if (g != null && g.gift != null) {
                             g.pinned_to_top = false; // never orbit around avatar
+                            long selfId = 0L;
+                            try {
+                                selfId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
+                            } catch (Throwable ignored) {
+                            }
+                            g.gift = sanitizeLocalStarGift(g.gift, selfId, false);
                             list.add(g);
                         }
                     } finally {
@@ -798,6 +818,234 @@ public final class RazGramPrefs {
         return 0;
     }
 
+    public static TL_stars.StarGift sanitizeLocalStarGift(TL_stars.StarGift source, long selfId, boolean cloneFirst) {
+        if (source == null) {
+            return null;
+        }
+        TL_stars.StarGift target = source;
+        if (cloneFirst) {
+            try {
+                SerializedData data = new SerializedData();
+                try {
+                    source.serializeToStream(data);
+                    byte[] bytes = data.toByteArray();
+                    SerializedData read = new SerializedData(bytes);
+                    try {
+                        int ctor = read.readInt32(false);
+                        TL_stars.StarGift cloned = TL_stars.StarGift.TLdeserialize(read, ctor, false);
+                        if (cloned != null) {
+                            target = cloned;
+                        }
+                    } finally {
+                        read.cleanup();
+                    }
+                } finally {
+                    data.cleanup();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        // Clear all resale / marketplace flags so profile grid & StarGiftSheet treat it as owned
+        target.resell_amount = null;
+        target.availability_resale = 0;
+        target.onchain_sale = false;
+        target.fixed_sale = false;
+        target.my_sale = false;
+        target.resale_ton_only = false;
+        target.flags &= ~(TLObject.FLAG_4 | TLObject.FLAG_7 | TLObject.FLAG_17 | TLObject.FLAG_19 | TLObject.FLAG_21);
+        target.owner_name = null;
+        target.owner_address = null;
+        target.flags &= ~(2 | 4);
+        if (selfId != 0L) {
+            TLRPC.TL_peerUser owner = new TLRPC.TL_peerUser();
+            owner.user_id = selfId;
+            target.owner_id = owner;
+            target.flags |= 1;
+        }
+        return target;
+    }
+
+    // --- Local Premium Duration / Expiry (managed directly on official PremiumPreviewFragment) ---
+    public static int getLocalPremiumMonths() {
+        return Math.max(1, getInt(KEY_LOCAL_PREMIUM_MONTHS, 12));
+    }
+
+    public static long getLocalPremiumUntil() {
+        long saved = getLong(KEY_LOCAL_PREMIUM_UNTIL, 0L);
+        if (saved <= 0L) {
+            long nowSec = System.currentTimeMillis() / 1000L;
+            return nowSec + getLocalPremiumMonths() * 30L * 86400L;
+        }
+        return saved;
+    }
+
+    public static long activateLocalPremium(int months) {
+        int safeMonths = months > 0 ? months : 12;
+        long nowSec = System.currentTimeMillis() / 1000L;
+        long currentUntil = getLong(KEY_LOCAL_PREMIUM_UNTIL, 0L);
+        long base = (isLocalPremiumBadge() && currentUntil > nowSec) ? currentUntil : nowSec;
+        long newUntil = base + safeMonths * 30L * 86400L;
+        setLocalPremiumBadge(true);
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) {
+                p.edit()
+                        .putBoolean(KEY_LOCAL_PREMIUM_BADGE, true)
+                        .putInt(KEY_LOCAL_PREMIUM_MONTHS, safeMonths)
+                        .putLong(KEY_LOCAL_PREMIUM_UNTIL, newUntil)
+                        .apply();
+            }
+        } catch (Throwable ignored) {
+        }
+        return newUntil;
+    }
+
+    public static String formatLocalPremiumUntil() {
+        try {
+            long ms = getLocalPremiumUntil() * 1000L;
+            return new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(new Date(ms));
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    // --- Local Name Collectible PeerColor persistence ---
+    public static void saveLocalNameCollectible(TLRPC.PeerColor color) {
+        try {
+            SharedPreferences p = prefs();
+            if (p == null) return;
+            if (color == null || !(color instanceof TLRPC.TL_peerColorCollectible)) {
+                p.edit().remove(KEY_LOCAL_NAME_COLLECTIBLE_TL).apply();
+                return;
+            }
+            SerializedData data = new SerializedData();
+            try {
+                color.serializeToStream(data);
+                p.edit().putString(KEY_LOCAL_NAME_COLLECTIBLE_TL, Base64.encodeToString(data.toByteArray(), Base64.NO_WRAP)).apply();
+            } finally {
+                data.cleanup();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static TLRPC.PeerColor getLocalNameCollectible() {
+        try {
+            SharedPreferences p = prefs();
+            String b64 = p != null ? p.getString(KEY_LOCAL_NAME_COLLECTIBLE_TL, "") : "";
+            if (b64 != null && !b64.isEmpty()) {
+                byte[] bytes = Base64.decode(b64, Base64.NO_WRAP);
+                SerializedData data = new SerializedData(bytes);
+                try {
+                    int ctor = data.readInt32(false);
+                    return TLRPC.PeerColor.TLdeserialize(data, ctor, false);
+                } finally {
+                    data.cleanup();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    // --- Local Telegram Business persistence (serialized real TL_account objects) ---
+    private static void saveTLPref(String key, TLObject obj) {
+        try {
+            SharedPreferences p = prefs();
+            if (p == null) return;
+            if (obj == null) {
+                p.edit().remove(key).apply();
+                return;
+            }
+            SerializedData data = new SerializedData();
+            try {
+                obj.serializeToStream(data);
+                p.edit().putString(key, Base64.encodeToString(data.toByteArray(), Base64.NO_WRAP)).apply();
+            } finally {
+                data.cleanup();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static SerializedData openTLPref(String key) {
+        try {
+            SharedPreferences p = prefs();
+            String b64 = p != null ? p.getString(key, "") : "";
+            if (b64 != null && !b64.isEmpty()) {
+                byte[] bytes = Base64.decode(b64, Base64.NO_WRAP);
+                return new SerializedData(bytes);
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    public static void saveLocalBusinessWorkHours(TL_account.TL_businessWorkHours obj) {
+        saveTLPref(KEY_LOCAL_BIZ_HOURS_TL, obj);
+    }
+
+    public static void saveLocalBusinessLocation(TLRPC.TL_businessLocation obj) {
+        saveTLPref(KEY_LOCAL_BIZ_LOC_TL, obj);
+    }
+
+    public static void saveLocalBusinessGreeting(TL_account.TL_businessGreetingMessage obj) {
+        saveTLPref(KEY_LOCAL_BIZ_GREET_TL, obj);
+    }
+
+    public static void saveLocalBusinessAway(TL_account.TL_businessAwayMessage obj) {
+        saveTLPref(KEY_LOCAL_BIZ_AWAY_TL, obj);
+    }
+
+    public static void saveLocalBusinessIntro(TL_account.TL_businessIntro obj) {
+        saveTLPref(KEY_LOCAL_BIZ_INTRO_TL, obj);
+    }
+
+    public static void applySavedBusinessSettings(TLRPC.UserFull userFull) {
+        try {
+            if (userFull == null || !isLocalPremiumBadge()) {
+                return;
+            }
+            SerializedData d;
+            if (userFull.business_work_hours == null && (d = openTLPref(KEY_LOCAL_BIZ_HOURS_TL)) != null) {
+                try {
+                    int ctor = d.readInt32(false);
+                    TL_account.TL_businessWorkHours wh = TL_account.TL_businessWorkHours.TLdeserialize(d, ctor, false);
+                    if (wh != null) { userFull.business_work_hours = wh; userFull.flags2 |= 1; }
+                } finally { d.cleanup(); }
+            }
+            if (userFull.business_location == null && (d = openTLPref(KEY_LOCAL_BIZ_LOC_TL)) != null) {
+                try {
+                    int ctor = d.readInt32(false);
+                    TLRPC.TL_businessLocation loc = TLRPC.TL_businessLocation.TLdeserialize(d, ctor, false);
+                    if (loc != null) { userFull.business_location = loc; userFull.flags2 |= 2; }
+                } finally { d.cleanup(); }
+            }
+            if (userFull.business_greeting_message == null && (d = openTLPref(KEY_LOCAL_BIZ_GREET_TL)) != null) {
+                try {
+                    int ctor = d.readInt32(false);
+                    TL_account.TL_businessGreetingMessage gm = TL_account.TL_businessGreetingMessage.TLdeserialize(d, ctor, false);
+                    if (gm != null) { userFull.business_greeting_message = gm; userFull.flags2 |= 4; }
+                } finally { d.cleanup(); }
+            }
+            if (userFull.business_away_message == null && (d = openTLPref(KEY_LOCAL_BIZ_AWAY_TL)) != null) {
+                try {
+                    int ctor = d.readInt32(false);
+                    TL_account.TL_businessAwayMessage am = TL_account.TL_businessAwayMessage.TLdeserialize(d, ctor, false);
+                    if (am != null) { userFull.business_away_message = am; userFull.flags2 |= 8; }
+                } finally { d.cleanup(); }
+            }
+            if (userFull.business_intro == null && (d = openTLPref(KEY_LOCAL_BIZ_INTRO_TL)) != null) {
+                try {
+                    int ctor = d.readInt32(false);
+                    TL_account.TL_businessIntro bi = TL_account.TL_businessIntro.TLdeserialize(d, ctor, false);
+                    if (bi != null) { userFull.business_intro = bi; userFull.flags2 |= 16; }
+                } finally { d.cleanup(); }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void applySavedProfileStyle(TLRPC.User me) {
         try {
             if (me == null || !UserObject.isUserSelf(me) || !isLocalPremiumBadge()) {
@@ -810,21 +1058,27 @@ public final class RazGramPrefs {
                     me.flags2 |= 1024;
                 }
             }
-            int nameColor = getInt(KEY_LOCAL_NAME_COLOR, -1);
-            long nameEmoji = getLong(KEY_LOCAL_NAME_EMOJI, 0L);
-            if (nameColor >= 0 || nameEmoji != 0L) {
-                if (!(me.color instanceof TLRPC.TL_peerColor)) {
-                    me.color = new TLRPC.TL_peerColor();
-                }
-                if (nameColor >= 0) {
-                    me.color.flags |= 1;
-                    me.color.color = nameColor;
-                    me.flags2 |= 256;
-                }
-                if (nameEmoji != 0L) {
-                    me.color.flags |= 2;
-                    me.color.background_emoji_id = nameEmoji;
-                    me.flags2 |= 256;
+            TLRPC.PeerColor savedNameCollectible = getLocalNameCollectible();
+            if (savedNameCollectible != null) {
+                me.color = savedNameCollectible;
+                me.flags2 |= 256;
+            } else {
+                int nameColor = getInt(KEY_LOCAL_NAME_COLOR, -1);
+                long nameEmoji = getLong(KEY_LOCAL_NAME_EMOJI, 0L);
+                if (nameColor >= 0 || nameEmoji != 0L) {
+                    if (!(me.color instanceof TLRPC.TL_peerColor)) {
+                        me.color = new TLRPC.TL_peerColor();
+                    }
+                    if (nameColor >= 0) {
+                        me.color.flags |= 1;
+                        me.color.color = nameColor;
+                        me.flags2 |= 256;
+                    }
+                    if (nameEmoji != 0L) {
+                        me.color.flags |= 2;
+                        me.color.background_emoji_id = nameEmoji;
+                        me.flags2 |= 256;
+                    }
                 }
             }
             int profileColor = getInt(KEY_LOCAL_PROFILE_COLOR, -1);

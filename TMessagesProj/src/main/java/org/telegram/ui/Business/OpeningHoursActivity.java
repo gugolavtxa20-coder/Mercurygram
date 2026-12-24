@@ -398,6 +398,16 @@ public class OpeningHoursActivity extends BaseFragment implements NotificationCe
             }
         }
 
+        final TLRPC.User rgMe = getUserConfig().getCurrentUser();
+        if ((rgMe == null || !rgMe.premium) && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge()) {
+            it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalBusinessWorkHours(req.business_work_hours);
+            getNotificationCenter().postNotificationName(NotificationCenter.userInfoDidLoad, getUserConfig().getClientUserId(), userFull);
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, LocaleController.getString(R.string.RazGramLocalBusinessSaved)).show();
+            doneButton.setLoading(false, true);
+            finishFragment();
+            return;
+        }
+
         getConnectionsManager().sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
             if (err != null) {
                 doneButton.setLoading(false, true);

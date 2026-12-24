@@ -2174,7 +2174,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                 }
             }
 
-            if (backdrop != null && userGift.gift.resell_amount != null && !isLotWithoutWallet(userGift.gift)) {
+            if (backdrop != null && userGift.gift.resell_amount != null && !isLotWithoutWallet(userGift.gift) && !it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalSavedGift(userGift)) {
                 priceView.setVisibility(View.VISIBLE);
                 imageViewLayoutParams.topMargin = 0;
                 imageViewLayoutParams.bottomMargin = 0;
@@ -2279,7 +2279,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             if (userGift != null) {
                 if (userGift.gift instanceof TL_stars.TL_starGiftUnique) {
                     ribbon.setVisibility(View.VISIBLE);
-                    if (userGift.gift.resell_amount != null && !isLotWithoutWallet(userGift.gift)) {
+                    if (userGift.gift.resell_amount != null && !isLotWithoutWallet(userGift.gift) && !it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalSavedGift(userGift)) {
                         final int backgroundColor = Theme.blendOver(
                             Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider),
                             Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), 0.04f)

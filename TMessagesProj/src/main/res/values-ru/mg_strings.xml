@@ -460,4 +460,8 @@
     <string name="RazGramShopItemCrown">Королевская корона</string>
     <string name="RazGramProfileGiftsTitle">Подарки RazGram</string>
     <string name="RazGramProfileGiftsOpenShop">Магазин</string>
+    <string name="RazGramLocalPremiumActiveUntil">Локальный RazGram Premium активен до %1$s (%2$d мес.)</string>
+    <string name="RazGramLocalPremiumActivated">Локальный RazGram Premium активирован на %1$d мес. (до %2$s)</string>
+    <string name="RazGramLocalPremiumExtend">Продлить / увеличить срок</string>
+    <string name="RazGramLocalBusinessSaved">Сохранено локально в RazGram</string>
 </resources>

@@ -1198,6 +1198,15 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     }
                 } else if (selectedTabGift != null && resaleGifts != null) {
                     final long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+                    if (it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalGiftsEnabled()) {
+                        ArrayList<TL_stars.SavedStarGift> localSaved = it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalSavedGifts();
+                        for (int i = 0; i < localSaved.size(); i++) {
+                            TL_stars.SavedStarGift sg = localSaved.get(i);
+                            if (sg != null && sg.gift instanceof TL_stars.TL_starGiftUnique && sg.gift.gift_id == selectedTabGift.id) {
+                                uniqueGifts.add((TL_stars.TL_starGiftUnique) sg.gift);
+                            }
+                        }
+                    }
                     for (int i = 0; i < resaleGifts.gifts.size(); ++i) {
                         TL_stars.TL_starGiftUnique g = resaleGifts.gifts.get(i);
                         if (DialogObject.getPeerDialogId(g.owner_id) != selfId && DialogObject.getPeerDialogId(g.host_id) != selfId) {
@@ -1216,7 +1225,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                         giftsCount += loadingCells;
                         giftsLoadingEndRow = rowCount;
                     }
-                    if (resaleGifts != null && seesLoading()) {
+                    if (resaleGifts != null && !resaleGifts.loading && !resaleGifts.endReached) {
                         resaleGifts.load();
                     }
                 }
@@ -1962,9 +1971,16 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
         if (!isChannel && !rgRealServerPremium && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge()) {
             final TLRPC.User me = rgCurrentUser;
             it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalNameStyle(namePage.selectedColor, namePage.selectedEmoji);
+            it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalNameCollectible(namePage.selectedPeerCollectible);
             it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalProfileStyle(profilePage.selectedColor, profilePage.selectedEmoji);
+            if (profilePage.selectedEmojiCollectible != null) {
+                it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalEmojiStatus(profilePage.selectedEmojiCollectible);
+            }
             it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(me);
             getUserConfig().saveConfig(false);
+            if (me != null) {
+                getNotificationCenter().postNotificationName(NotificationCenter.userEmojiStatusUpdated, me);
+            }
             getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_EMOJI_STATUS | MessagesController.UPDATE_MASK_ALL);
             return;
         }
