@@ -464,4 +464,27 @@
     <string name="RazGramLocalPremiumActivated">Локальный RazGram Premium активирован на %1$d мес. (до %2$s)</string>
     <string name="RazGramLocalPremiumExtend">Продлить / увеличить срок</string>
     <string name="RazGramLocalBusinessSaved">Сохранено локально в RazGram</string>
+    <string name="RazGramLocalGramEnabled">Визуальный баланс Gram</string>
+    <string name="RazGramLocalGramEnabledSub">Показывать локальную карту Gram (без реального блокчейна)</string>
+    <string name="RazGramLocalGramCardTitle">Gram Wallet (локальный)</string>
+    <string name="RazGramLocalGramCardSub">Визуальный баланс только на этом устройстве</string>
+    <string name="RazGramLocalGramEdit">Изменить / Пополнить</string>
+    <string name="RazGramLocalGramDialogTitle">Задать локальный баланс Gram</string>
+    <string name="RazGramRareGiftsTitle">Редкие подарки и Fragment</string>
+    <string name="RazGramRareGiftsSub">Добавить Plush Pepe или любой t.me/nft/… локально</string>
+    <string name="RazGramRareGiftsByLink">Добавить по ссылке / имени</string>
+    <string name="RazGramRareGiftsByLinkHint">Например, t.me/nft/PlushPepe-1</string>
+    <string name="RazGramRareGiftsAdded">Добавлено локально в профиль: %1$s</string>
+    <string name="RazGramRareGiftsNotFound">Не удалось загрузить подарок. Проверьте ссылку или имя.</string>
+    <string name="RazGramRareGiftsLoading">Загрузка подарка…</string>
+    <string name="RazGramRareGiftsPayStars">Локальные звёзды</string>
+    <string name="RazGramRareGiftsPayGram">Визуальный Gram</string>
+    <string name="RazGramRareGiftsFree">Добавить бесплатно</string>
+    <string name="RazGramRareGiftsPresets">Популярные редкие коллекции</string>
+    <string name="RazGramGiftEditNum">Изменить номер</string>
+    <string name="RazGramGiftEditNumTitle">Изменить #номер подарка</string>
+    <string name="RazGramGiftNumUpdated">Номер подарка обновлён: #%1$d</string>
+    <string name="RazGramGiftDuplicate">Добавить ещё / Дублировать</string>
+    <string name="RazGramGiftDuplicated">Копия добавлена в профиль: #%1$d</string>
+    <string name="RazGramGiftAddLocal">Добавить локально в профиль</string>
 </resources>

@@ -91,6 +91,8 @@ public final class RazGramPrefs {
     private static final String KEY_LOCAL_BIZ_GREET_TL = "rg_biz_greet_tl";
     private static final String KEY_LOCAL_BIZ_AWAY_TL = "rg_biz_away_tl";
     private static final String KEY_LOCAL_BIZ_INTRO_TL = "rg_biz_intro_tl";
+    private static final String KEY_LOCAL_GRAM_ENABLED = "rg_local_gram_enabled";
+    private static final String KEY_LOCAL_GRAM_COUNT = "rg_local_gram_count";
 
     public static final long LOCAL_SAVED_ID_BASE = -1_000_000_000L;
     public static final String LOCAL_TX_PREFIX = "rg_local_";
@@ -112,6 +114,8 @@ public final class RazGramPrefs {
     private static volatile Integer cachedCustomAccentColor;
     private static volatile Boolean cachedLocalStarsEnabled;
     private static volatile Long cachedLocalStarsCount;
+    private static volatile Boolean cachedLocalGramEnabled;
+    private static volatile Double cachedLocalGramCount;
     private static volatile Boolean cachedLocalGiftsEnabled;
     private static volatile ArrayList<TL_stars.SavedStarGift> cachedLocalGifts;
     private static volatile ArrayList<TL_stars.StarsTransaction> cachedLocalTransactions;
@@ -141,6 +145,8 @@ public final class RazGramPrefs {
                     isAvatarBirdEnabled();
                     isLocalStarsEnabled();
                     getLocalStarsCount();
+                    isLocalGramEnabled();
+                    getLocalGramCount();
                     isLocalGiftsEnabled();
                     getLocalSavedGifts();
                     getLocalEmojiStatus();
@@ -451,6 +457,158 @@ public final class RazGramPrefs {
             if (p != null) p.edit().putLong(KEY_LOCAL_STARS_COUNT, safe).apply();
         } catch (Throwable ignored) {
         }
+    }
+
+    // --- Local Visual Gram Currency (no real blockchain / wallet transactions) ---
+    public static boolean isLocalGramEnabled() {
+        Boolean c = cachedLocalGramEnabled;
+        if (c == null) {
+            c = getBool(KEY_LOCAL_GRAM_ENABLED, true);
+            cachedLocalGramEnabled = c;
+        }
+        return c;
+    }
+
+    public static void setLocalGramEnabled(boolean value) {
+        cachedLocalGramEnabled = value;
+        putBool(KEY_LOCAL_GRAM_ENABLED, value);
+    }
+
+    public static double getLocalGramCount() {
+        Double c = cachedLocalGramCount;
+        if (c == null) {
+            double val = 1000.0;
+            try {
+                SharedPreferences p = prefs();
+                if (p != null) {
+                    String s = p.getString(KEY_LOCAL_GRAM_COUNT, "1000");
+                    if (s != null && !s.isEmpty()) {
+                        val = Math.max(0.0, Double.parseDouble(s.replace(',', '.')));
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            c = val;
+            cachedLocalGramCount = c;
+        }
+        return c;
+    }
+
+    public static void setLocalGramCount(double count) {
+        double safe = Double.isNaN(count) || Double.isInfinite(count) ? 0.0 : Math.max(0.0, count);
+        cachedLocalGramCount = safe;
+        try {
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putString(KEY_LOCAL_GRAM_COUNT, String.valueOf(safe)).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean spendLocalGram(double amount) {
+        if (amount <= 0) return true;
+        double cur = getLocalGramCount();
+        if (cur < amount) return false;
+        setLocalGramCount(Math.max(0.0, cur - amount));
+        return true;
+    }
+
+    public static String formatGramAmount(double amount) {
+        if (Math.abs(amount - Math.rint(amount)) < 0.001) {
+            return String.format(Locale.US, "%,.0f", amount);
+        }
+        return String.format(Locale.US, "%,.2f", amount);
+    }
+
+    public static String extractNftSlug(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim();
+        int idx = s.toLowerCase(Locale.US).indexOf("/nft/");
+        if (idx >= 0) {
+            s = s.substring(idx + 5);
+        } else if (s.toLowerCase(Locale.US).startsWith("nft/")) {
+            s = s.substring(4);
+        }
+        if (s.startsWith("@")) {
+            s = s.substring(1);
+        }
+        int q = s.indexOf('?');
+        if (q >= 0) s = s.substring(0, q);
+        int h = s.indexOf('#');
+        if (h >= 0) s = s.substring(0, h);
+        return s.trim();
+    }
+
+    public static synchronized boolean updateLocalGiftNumber(long savedId, int newNum) {
+        if (newNum < 1) return false;
+        ArrayList<TL_stars.SavedStarGift> list = getLocalSavedGifts();
+        for (int i = 0; i < list.size(); i++) {
+            TL_stars.SavedStarGift sg = list.get(i);
+            if (sg != null && sg.saved_id == savedId && sg.gift != null) {
+                sg.gift.num = newNum;
+                sg.gift_num = newNum;
+                cachedLocalGifts = new ArrayList<>(list);
+                saveLocalSavedGifts(list);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static synchronized TL_stars.TL_savedStarGift duplicateLocalGift(TL_stars.SavedStarGift source, long selfId, int customNum) {
+        if (source == null || source.gift == null) return null;
+        TL_stars.StarGift copy = sanitizeLocalStarGift(source.gift, selfId, true);
+        if (copy == null) return null;
+        int nextNum = customNum > 0 ? customNum : Math.max(1, source.gift.num + 1);
+        copy.num = nextNum;
+        TL_stars.TL_savedStarGift saved = new TL_stars.TL_savedStarGift();
+        saved.saved_id = LOCAL_SAVED_ID_BASE - System.currentTimeMillis() - (long) (Math.random() * 10000);
+        saved.flags |= 2048; // FLAG_11 saved_id
+        saved.gift = copy;
+        saved.gift_num = nextNum;
+        saved.date = (int) (System.currentTimeMillis() / 1000L);
+        saved.convert_stars = copy.convert_stars;
+        if (copy.convert_stars > 0) saved.flags |= 16;
+        saved.unsaved = false;
+        saved.pinned_to_top = false;
+        if (selfId != 0L) {
+            TLRPC.TL_peerUser p = new TLRPC.TL_peerUser();
+            p.user_id = selfId;
+            saved.from_id = p;
+            saved.flags |= 2;
+        }
+        setLocalGiftsEnabled(true);
+        addLocalSavedGift(saved);
+        return saved;
+    }
+
+    public static synchronized TL_stars.TL_savedStarGift addLocalRareGift(TL_stars.StarGift gift, long selfId, int customNum) {
+        if (gift == null) return null;
+        TL_stars.StarGift copy = sanitizeLocalStarGift(gift, selfId, true);
+        if (copy == null) return null;
+        if (customNum > 0) {
+            copy.num = customNum;
+        } else if (copy.num <= 0) {
+            copy.num = 1;
+        }
+        TL_stars.TL_savedStarGift saved = new TL_stars.TL_savedStarGift();
+        saved.saved_id = LOCAL_SAVED_ID_BASE - System.currentTimeMillis() - (long) (Math.random() * 10000);
+        saved.flags |= 2048;
+        saved.gift = copy;
+        saved.gift_num = copy.num;
+        saved.date = (int) (System.currentTimeMillis() / 1000L);
+        saved.convert_stars = copy.convert_stars;
+        if (copy.convert_stars > 0) saved.flags |= 16;
+        saved.unsaved = false;
+        saved.pinned_to_top = false;
+        if (selfId != 0L) {
+            TLRPC.TL_peerUser p = new TLRPC.TL_peerUser();
+            p.user_id = selfId;
+            saved.from_id = p;
+            saved.flags |= 2;
+        }
+        setLocalGiftsEnabled(true);
+        addLocalSavedGift(saved);
+        return saved;
     }
 
     // --- Local Native SavedStarGifts (serialized as real TL_stars.SavedStarGift) ---

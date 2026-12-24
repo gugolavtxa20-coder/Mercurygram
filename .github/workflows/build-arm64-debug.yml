@@ -44,12 +44,54 @@ jobs:
           mkdir -p ~/.gradle/init.d
           cp .github/gradle/maven-central-mirror.init.gradle ~/.gradle/init.d/maven-central-mirror.init.gradle
 
+      - name: Configure persistent keystore (optional)
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.RAZGRAM_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RAZGRAM_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RAZGRAM_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RAZGRAM_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > /tmp/razgram-persistent.keystore
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Using persistent RazGram keystore from GitHub Secrets"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Persistent keystore secrets not set; using repository default debug keystore"
+          fi
+
       - name: Build arm64 Debug APK
-        run: ./gradlew assembleAfatFdArm64Debug -PMG_BUILD_TAG=1.0.0.0 --no-daemon
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.RAZGRAM_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RAZGRAM_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RAZGRAM_KEY_PASSWORD }}
+        run: |
+          if [ "${{ steps.keystore.outputs.enabled }}" = "true" ]; then
+            ./gradlew assembleAfatFdArm64Debug -PMG_BUILD_TAG=1.0.0.0 \
+              -PRELEASE_STORE_FILE=/tmp/razgram-persistent.keystore \
+              -PRELEASE_STORE_PASSWORD="$KEYSTORE_PASSWORD" \
+              -PRELEASE_KEY_ALIAS="$KEY_ALIAS" \
+              -PRELEASE_KEY_PASSWORD="$KEY_PASSWORD" \
+              --no-daemon
+          else
+            ./gradlew assembleAfatFdArm64Debug -PMG_BUILD_TAG=1.0.0.0 --no-daemon
+          fi
+
+      - name: Rename APK to RazGram-1.0.0.0-arm64.apk
+        run: |
+          SRC=$(find TMessagesProj_App/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -z "$SRC" ]; then
+            echo "APK not found"
+            exit 1
+          fi
+          mkdir -p out_apk
+          cp "$SRC" out_apk/RazGram-1.0.0.0-arm64.apk
+          ls -lh out_apk/RazGram-1.0.0.0-arm64.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: razgram-arm64-debug
-          path: "**/build/outputs/apk/**/*.apk"
+          path: out_apk/RazGram-1.0.0.0-arm64.apk
           if-no-files-found: error

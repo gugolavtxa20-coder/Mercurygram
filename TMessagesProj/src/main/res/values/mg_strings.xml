@@ -464,4 +464,27 @@
     <string name="RazGramLocalPremiumActivated">Local RazGram Premium activated for %1$d mo. (until %2$s)</string>
     <string name="RazGramLocalPremiumExtend">Extend / Upgrade locally</string>
     <string name="RazGramLocalBusinessSaved">Saved locally in RazGram</string>
+    <string name="RazGramLocalGramEnabled">Visual Gram balance</string>
+    <string name="RazGramLocalGramEnabledSub">Show local Gram currency card (no real blockchain)</string>
+    <string name="RazGramLocalGramCardTitle">Gram Wallet (Local)</string>
+    <string name="RazGramLocalGramCardSub">Visual balance on this device only</string>
+    <string name="RazGramLocalGramEdit">Edit / Top up</string>
+    <string name="RazGramLocalGramDialogTitle">Set local Gram balance</string>
+    <string name="RazGramRareGiftsTitle">Rare &amp; Fragment gifts</string>
+    <string name="RazGramRareGiftsSub">Add Plush Pepe or any t.me/nft/… gift locally</string>
+    <string name="RazGramRareGiftsByLink">Add by link or slug</string>
+    <string name="RazGramRareGiftsByLinkHint">e.g. t.me/nft/PlushPepe-1</string>
+    <string name="RazGramRareGiftsAdded">Added locally to your profile: %1$s</string>
+    <string name="RazGramRareGiftsNotFound">Could not load this gift. Check the link/slug.</string>
+    <string name="RazGramRareGiftsLoading">Loading gift…</string>
+    <string name="RazGramRareGiftsPayStars">Local Stars</string>
+    <string name="RazGramRareGiftsPayGram">Visual Gram</string>
+    <string name="RazGramRareGiftsFree">Add free</string>
+    <string name="RazGramRareGiftsPresets">Popular rare collections</string>
+    <string name="RazGramGiftEditNum">Edit number</string>
+    <string name="RazGramGiftEditNumTitle">Change gift #number</string>
+    <string name="RazGramGiftNumUpdated">Gift number updated: #%1$d</string>
+    <string name="RazGramGiftDuplicate">Duplicate / Add another</string>
+    <string name="RazGramGiftDuplicated">Duplicated in profile: #%1$d</string>
+    <string name="RazGramGiftAddLocal">Add locally to profile</string>
 </resources>

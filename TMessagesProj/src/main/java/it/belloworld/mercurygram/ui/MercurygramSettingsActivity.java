@@ -135,6 +135,10 @@ public class MercurygramSettingsActivity extends UniversalFragment {
     private static final int ID_RG_LOCAL_GIFTS_MANAGE = 126;
     private static final int ID_RG_PROXY_TOGGLE = 127;
     private static final int ID_RG_PROXY_SETTINGS = 128;
+    private static final int ID_RG_GRAM_CARD = 129;
+    private static final int ID_RG_LOCAL_GRAM_ENABLED = 130;
+    private static final int ID_RG_LOCAL_GRAM_COUNT = 131;
+    private static final int ID_RG_RARE_GIFTS = 132;
 
     private static final String REPO_URL = "https://github.com/gugolavtxa20-coder/Mercurygram";
 
@@ -247,6 +251,13 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                     LocaleController.getString(R.string.RazGramLocalStarsCount),
                     String.valueOf(RazGramPrefs.getLocalStarsCount())));
         }
+        items.add(UItem.asButtonCheck(ID_RG_LOCAL_GRAM_ENABLED,
+                        LocaleController.getString(R.string.RazGramLocalGramEnabled),
+                        LocaleController.getString(R.string.RazGramLocalGramEnabledSub))
+                .setChecked(RazGramPrefs.isLocalGramEnabled()));
+        if (RazGramPrefs.isLocalGramEnabled()) {
+            items.add(UItem.asCustom(ID_RG_GRAM_CARD, createGramWalletCard()));
+        }
         items.add(UItem.asButtonCheck(ID_RG_LOCAL_PROFILE_ACCENT,
                         LocaleController.getString(R.string.RazGramLocalProfileAccent),
                         LocaleController.getString(R.string.RazGramLocalProfileAccentSub))
@@ -291,6 +302,10 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 R.drawable.menu_gift,
                 LocaleController.getString(R.string.RazGramLocalGiftsManage),
                 String.valueOf(RazGramPrefs.getLocalSavedGiftsCount())));
+        items.add(UItem.asButton(ID_RG_RARE_GIFTS,
+                R.drawable.menu_gift,
+                LocaleController.getString(R.string.RazGramRareGiftsTitle),
+                LocaleController.getString(R.string.RazGramRareGiftsSub)));
         items.add(UItem.asShadow(null));
 
         // === Section: Прокси и VPN ===
@@ -655,6 +670,16 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 break;
             case ID_RG_LOCAL_STARS_COUNT:
                 showLocalStarsCountDialog();
+                break;
+            case ID_RG_LOCAL_GRAM_ENABLED:
+                RazGramPrefs.setLocalGramEnabled(!RazGramPrefs.isLocalGramEnabled());
+                refreshList();
+                break;
+            case ID_RG_LOCAL_GRAM_COUNT:
+                showLocalGramCountDialog();
+                break;
+            case ID_RG_RARE_GIFTS:
+                showRareGiftsDialog();
                 break;
             case ID_RG_LOCAL_GIFTS_ENABLED:
                 RazGramPrefs.setLocalGiftsEnabled(!RazGramPrefs.isLocalGiftsEnabled());
@@ -1109,6 +1134,249 @@ public class MercurygramSettingsActivity extends UniversalFragment {
                 .create();
         dialogRef.set(dialog);
         showDialog(dialog);
+    }
+
+    private View createGramWalletCard() {
+        Context context = getParentActivity();
+        if (context == null) {
+            context = ApplicationLoader.applicationContext;
+        }
+        FrameLayout wrapper = new FrameLayout(context);
+        wrapper.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(6), AndroidUtilities.dp(16), AndroidUtilities.dp(6));
+
+        GradientDrawable cardBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF1F7AE0, 0xFF1554B0, 0xFF0E397A}
+        );
+        cardBg.setCornerRadius(AndroidUtilities.dp(18));
+
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(16), AndroidUtilities.dp(18), AndroidUtilities.dp(16));
+        card.setBackground(cardBg);
+
+        LinearLayout topRow = new LinearLayout(context);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView title = new TextView(context);
+        title.setText("◆  " + LocaleController.getString(R.string.RazGramLocalGramCardTitle));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        title.setTypeface(AndroidUtilities.bold());
+        title.setTextColor(0xDDFFFFFF);
+        topRow.addView(title, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+        TextView editBtn = new TextView(context);
+        editBtn.setText(LocaleController.getString(R.string.RazGramLocalGramEdit));
+        editBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        editBtn.setTypeface(AndroidUtilities.bold());
+        editBtn.setTextColor(Color.WHITE);
+        editBtn.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5), AndroidUtilities.dp(10), AndroidUtilities.dp(5));
+        GradientDrawable btnBg = new GradientDrawable();
+        btnBg.setColor(0x33FFFFFF);
+        btnBg.setCornerRadius(AndroidUtilities.dp(10));
+        editBtn.setBackground(btnBg);
+        editBtn.setOnClickListener(v -> showLocalGramCountDialog());
+        topRow.addView(editBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+        card.addView(topRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+
+        TextView balanceView = new TextView(context);
+        balanceView.setText(RazGramPrefs.formatGramAmount(RazGramPrefs.getLocalGramCount()) + " GRAM");
+        balanceView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 28);
+        balanceView.setTypeface(AndroidUtilities.bold());
+        balanceView.setTextColor(Color.WHITE);
+        card.addView(balanceView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
+
+        TextView sub = new TextView(context);
+        sub.setText(LocaleController.getString(R.string.RazGramLocalGramCardSub));
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        sub.setTextColor(0xB3FFFFFF);
+        card.addView(sub, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+        card.setOnClickListener(v -> showLocalGramCountDialog());
+        wrapper.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        return wrapper;
+    }
+
+    private void showLocalGramCountDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        EditText edit = new EditText(context);
+        edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        edit.setText(String.valueOf(RazGramPrefs.getLocalGramCount()));
+        edit.setSelection(edit.getText().length());
+        FrameLayout wrap = new FrameLayout(context);
+        wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), 0);
+        wrap.addView(edit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        showDialog(new AlertDialog.Builder(context)
+                .setTitle(LocaleController.getString(R.string.RazGramLocalGramDialogTitle))
+                .setView(wrap)
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .setPositiveButton(LocaleController.getString(R.string.OK), (d, w) -> {
+                    try {
+                        String raw = edit.getText().toString().trim().replace(',', '.');
+                        double v = Double.parseDouble(raw);
+                        RazGramPrefs.setLocalGramCount(v);
+                        RazGramPrefs.setLocalGramEnabled(true);
+                        refreshList();
+                    } catch (NumberFormatException ignored) {
+                    }
+                })
+                .create());
+    }
+
+    private void showRareGiftsDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        boolean dark = Theme.isCurrentThemeDark();
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8), AndroidUtilities.dp(20), AndroidUtilities.dp(8));
+
+        EditText slugEdit = new EditText(context);
+        slugEdit.setHint(LocaleController.getString(R.string.RazGramRareGiftsByLinkHint));
+        slugEdit.setSingleLine(true);
+        root.addView(slugEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+
+        TextView presetsHeader = new TextView(context);
+        presetsHeader.setText(LocaleController.getString(R.string.RazGramRareGiftsPresets));
+        presetsHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        presetsHeader.setTypeface(AndroidUtilities.bold());
+        presetsHeader.setTextColor(RazGramPrefs.getAccentTextColor());
+        root.addView(presetsHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 6));
+
+        final AtomicReference<Dialog> dialogRef = new AtomicReference<>();
+        String[][] presets = new String[][]{
+                {"Plush Pepe", "PlushPepe-1"},
+                {"Durov's Cap", "DurovsCap-1"},
+                {"Heart Locket", "HeartLocket-1"},
+                {"Precious Peach", "PreciousPeach-1"},
+                {"Signet Ring", "SignetRing-1"},
+                {"Vintage Cigar", "VintageCigar-1"},
+                {"Scared Cat", "ScaredCat-1"},
+                {"Kissed Frog", "KissedFrog-1"}
+        };
+        for (String[] preset : presets) {
+            final String presetSlug = preset[1];
+            TextView row = new TextView(context);
+            row.setText("◆  " + preset[0] + "  (t.me/nft/" + presetSlug + ")");
+            row.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            row.setTextColor(dark ? 0xFFF0E6D8 : RazGramPrefs.COLOR_CHARCOAL_OUTLINE);
+            row.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(8), AndroidUtilities.dp(10), AndroidUtilities.dp(8));
+            row.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL));
+            row.setOnClickListener(v -> {
+                Dialog d = dialogRef.get();
+                if (d != null) d.dismiss();
+                fetchAndAddRareGift(presetSlug);
+            });
+            root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle(LocaleController.getString(R.string.RazGramRareGiftsTitle))
+                .setView(root)
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .setPositiveButton(LocaleController.getString(R.string.RazGramRareGiftsByLink), (d, w) -> {
+                    String slug = RazGramPrefs.extractNftSlug(slugEdit.getText().toString());
+                    if (!slug.isEmpty()) {
+                        fetchAndAddRareGift(slug);
+                    }
+                })
+                .create();
+        dialogRef.set(dialog);
+        showDialog(dialog);
+    }
+
+    private void fetchAndAddRareGift(String rawSlug) {
+        final Context context = getParentActivity();
+        final String slug = RazGramPrefs.extractNftSlug(rawSlug);
+        if (context == null || slug.isEmpty()) {
+            return;
+        }
+        final AlertDialog progress = new AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER);
+        progress.setMessage(LocaleController.getString(R.string.RazGramRareGiftsLoading));
+        progress.setCancelable(true);
+        try {
+            progress.show();
+        } catch (Throwable ignored) {
+        }
+        org.telegram.tgnet.tl.TL_stars.getUniqueStarGift req = new org.telegram.tgnet.tl.TL_stars.getUniqueStarGift();
+        req.slug = slug;
+        ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+            try {
+                progress.dismiss();
+            } catch (Throwable ignored) {
+            }
+            if (getParentActivity() == null) {
+                return;
+            }
+            if (res instanceof org.telegram.tgnet.tl.TL_stars.TL_payments_uniqueStarGift) {
+                org.telegram.tgnet.tl.TL_stars.TL_payments_uniqueStarGift resp =
+                        (org.telegram.tgnet.tl.TL_stars.TL_payments_uniqueStarGift) res;
+                if (resp.gift != null) {
+                    showAddRareGiftConfirmDialog(resp.gift);
+                    return;
+                }
+            }
+            Toast.makeText(getParentActivity(), LocaleController.getString(R.string.RazGramRareGiftsNotFound), Toast.LENGTH_SHORT).show();
+        }));
+    }
+
+    private void showAddRareGiftConfirmDialog(final org.telegram.tgnet.tl.TL_stars.StarGift gift) {
+        final Context context = getParentActivity();
+        if (context == null || gift == null) return;
+        final String title = (gift.title != null && !gift.title.isEmpty() ? gift.title : "NFT Gift")
+                + (gift.num > 0 ? " #" + gift.num : "");
+        final long selfId = getUserConfig().getClientUserId();
+        final long starCost = Math.max(0L, gift.getResellStars() > 0 ? gift.getResellStars() : gift.stars);
+        final double gramCost = starCost > 0 ? Math.max(1.0, Math.round(starCost / 10.0) / 10.0) : 10.0;
+
+        EditText numEdit = new EditText(context);
+        numEdit.setInputType(InputType.TYPE_CLASS_NUMBER);
+        numEdit.setText(String.valueOf(gift.num > 0 ? gift.num : 1));
+        numEdit.setSelection(numEdit.getText().length());
+        FrameLayout wrap = new FrameLayout(context);
+        wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), 0);
+        wrap.addView(numEdit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        showDialog(new AlertDialog.Builder(context)
+                .setTitle(title)
+                .setMessage(LocaleController.getString(R.string.RazGramGiftEditNumTitle))
+                .setView(wrap)
+                .setPositiveButton(LocaleController.getString(R.string.RazGramRareGiftsPayStars) + (starCost > 0 ? " (★ " + starCost + ")" : ""), (d, w) -> {
+                    int customNum = gift.num > 0 ? gift.num : 1;
+                    try {
+                        customNum = Integer.parseInt(numEdit.getText().toString().trim());
+                    } catch (NumberFormatException ignored) {
+                    }
+                    if (starCost > 0 && RazGramPrefs.getLocalStarsCount() >= starCost) {
+                        RazGramPrefs.setLocalStarsCount(RazGramPrefs.getLocalStarsCount() - starCost);
+                    }
+                    org.telegram.tgnet.tl.TL_stars.TL_savedStarGift saved = RazGramPrefs.addLocalRareGift(gift, selfId, customNum);
+                    if (saved != null) {
+                        StarsController.getInstance(currentAccount).invalidateProfileGifts(selfId);
+                        getNotificationCenter().postNotificationName(NotificationCenter.starBalanceUpdated);
+                        Toast.makeText(context, LocaleController.formatString(R.string.RazGramRareGiftsAdded, title), Toast.LENGTH_SHORT).show();
+                        refreshList();
+                    }
+                })
+                .setNeutralButton(LocaleController.getString(R.string.RazGramRareGiftsPayGram) + " (◆ " + RazGramPrefs.formatGramAmount(gramCost) + ")", (d, w) -> {
+                    int customNum = gift.num > 0 ? gift.num : 1;
+                    try {
+                        customNum = Integer.parseInt(numEdit.getText().toString().trim());
+                    } catch (NumberFormatException ignored) {
+                    }
+                    RazGramPrefs.spendLocalGram(gramCost);
+                    org.telegram.tgnet.tl.TL_stars.TL_savedStarGift saved = RazGramPrefs.addLocalRareGift(gift, selfId, customNum);
+                    if (saved != null) {
+                        StarsController.getInstance(currentAccount).invalidateProfileGifts(selfId);
+                        Toast.makeText(context, LocaleController.formatString(R.string.RazGramRareGiftsAdded, title), Toast.LENGTH_SHORT).show();
+                        refreshList();
+                    }
+                })
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .create());
     }
 
     private void showCustomAccentDialog() {

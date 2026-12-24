@@ -1174,6 +1174,97 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 onSharePressed(null);
             })
             .addIf(canOfferOnchain(), R.drawable.input_suggest_paid_24, getString(R.string.GiftOfferToBuyMenu), this::showOnchainOfferSheet)
+            .addIf(savedStarGift != null && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalSavedGift(savedStarGift) && giftUnique != null, R.drawable.msg_edit, getString(R.string.RazGramGiftEditNum), () -> {
+                final Context ctx = getContext();
+                if (ctx == null || savedStarGift == null || giftUnique == null) return;
+                final android.widget.EditText numEdit = new android.widget.EditText(ctx);
+                numEdit.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                numEdit.setText(String.valueOf(Math.max(1, giftUnique.num)));
+                numEdit.setSelection(numEdit.getText().length());
+                final FrameLayout wrap = new FrameLayout(ctx);
+                wrap.setPadding(dp(24), dp(8), dp(24), 0);
+                wrap.addView(numEdit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                new AlertDialog.Builder(ctx, resourcesProvider)
+                    .setTitle(getString(R.string.RazGramGiftEditNumTitle))
+                    .setView(wrap)
+                    .setNegativeButton(getString(R.string.Cancel), null)
+                    .setPositiveButton(getString(R.string.OK), (d, w) -> {
+                        try {
+                            int newNum = Integer.parseInt(numEdit.getText().toString().trim());
+                            if (newNum > 0 && it.belloworld.mercurygram.razgram.RazGramPrefs.updateLocalGiftNumber(savedStarGift.saved_id, newNum)) {
+                                giftUnique.num = newNum;
+                                savedStarGift.gift_num = newNum;
+                                final long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+                                StarsController.getInstance(currentAccount).invalidateProfileGifts(selfId);
+                                getBulletinFactory().createSimpleBulletin(R.raw.chats_infotip, LocaleController.formatString(R.string.RazGramGiftNumUpdated, newNum)).show();
+                                dismiss();
+                            }
+                        } catch (NumberFormatException ignored) {
+                        }
+                    })
+                    .show();
+            })
+            .addIf(savedStarGift != null && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalSavedGift(savedStarGift) && giftUnique != null, R.drawable.msg_copy, getString(R.string.RazGramGiftDuplicate), () -> {
+                final Context ctx = getContext();
+                if (ctx == null || savedStarGift == null || giftUnique == null) return;
+                final int defaultNext = Math.max(1, giftUnique.num + 1);
+                final android.widget.EditText numEdit = new android.widget.EditText(ctx);
+                numEdit.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                numEdit.setText(String.valueOf(defaultNext));
+                numEdit.setSelection(numEdit.getText().length());
+                final FrameLayout wrap = new FrameLayout(ctx);
+                wrap.setPadding(dp(24), dp(8), dp(24), 0);
+                wrap.addView(numEdit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                new AlertDialog.Builder(ctx, resourcesProvider)
+                    .setTitle(getString(R.string.RazGramGiftDuplicate))
+                    .setView(wrap)
+                    .setNegativeButton(getString(R.string.Cancel), null)
+                    .setPositiveButton(getString(R.string.OK), (d, w) -> {
+                        int customNum = defaultNext;
+                        try {
+                            int parsed = Integer.parseInt(numEdit.getText().toString().trim());
+                            if (parsed > 0) customNum = parsed;
+                        } catch (NumberFormatException ignored) {
+                        }
+                        final long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+                        final TL_stars.TL_savedStarGift dup = it.belloworld.mercurygram.razgram.RazGramPrefs.duplicateLocalGift(savedStarGift, selfId, customNum);
+                        if (dup != null) {
+                            StarsController.getInstance(currentAccount).invalidateProfileGifts(selfId);
+                            getBulletinFactory().createSimpleBulletin(R.raw.gift, LocaleController.formatString(R.string.RazGramGiftDuplicated, customNum)).show();
+                        }
+                    })
+                    .show();
+            })
+            .addIf(giftUnique != null && (savedStarGift == null || !it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalSavedGift(savedStarGift)), R.drawable.menu_gift, getString(R.string.RazGramGiftAddLocal), () -> {
+                final Context ctx = getContext();
+                if (ctx == null || giftUnique == null) return;
+                final long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+                final long starCost = Math.max(0L, giftUnique.getResellStars() > 0 ? giftUnique.getResellStars() : giftUnique.stars);
+                final double gramCost = starCost > 0 ? Math.max(1.0, Math.round(starCost / 10.0) / 10.0) : 10.0;
+                final String gTitle = (giftUnique.title != null ? giftUnique.title : "NFT Gift") + (giftUnique.num > 0 ? " #" + giftUnique.num : "");
+                new AlertDialog.Builder(ctx, resourcesProvider)
+                    .setTitle(getString(R.string.RazGramGiftAddLocal))
+                    .setMessage(gTitle)
+                    .setPositiveButton(getString(R.string.RazGramRareGiftsPayStars) + (starCost > 0 ? " (★ " + starCost + ")" : ""), (d, w) -> {
+                        if (starCost > 0 && it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalStarsCount() >= starCost) {
+                            it.belloworld.mercurygram.razgram.RazGramPrefs.setLocalStarsCount(it.belloworld.mercurygram.razgram.RazGramPrefs.getLocalStarsCount() - starCost);
+                        }
+                        if (it.belloworld.mercurygram.razgram.RazGramPrefs.addLocalRareGift(giftUnique, selfId, giftUnique.num) != null) {
+                            StarsController.getInstance(currentAccount).invalidateProfileGifts(selfId);
+                            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starBalanceUpdated);
+                            getBulletinFactory().createSimpleBulletin(R.raw.gift, LocaleController.formatString(R.string.RazGramRareGiftsAdded, gTitle)).show();
+                        }
+                    })
+                    .setNeutralButton(getString(R.string.RazGramRareGiftsPayGram) + " (◆ " + it.belloworld.mercurygram.razgram.RazGramPrefs.formatGramAmount(gramCost) + ")", (d, w) -> {
+                        it.belloworld.mercurygram.razgram.RazGramPrefs.spendLocalGram(gramCost);
+                        if (it.belloworld.mercurygram.razgram.RazGramPrefs.addLocalRareGift(giftUnique, selfId, giftUnique.num) != null) {
+                            StarsController.getInstance(currentAccount).invalidateProfileGifts(selfId);
+                            getBulletinFactory().createSimpleBulletin(R.raw.gift, LocaleController.formatString(R.string.RazGramRareGiftsAdded, gTitle)).show();
+                        }
+                    })
+                    .setNegativeButton(getString(R.string.Cancel), null)
+                    .show();
+            })
             .addIf(walletTransaction == null && OnchainGiftOffers.canOfferOffchain(giftUnique), R.drawable.input_suggest_paid_24, getString(R.string.GiftOfferToBuyMenu), this::showGiftOfferSheet)
             .addIf(canSetAsTheme(), R.drawable.msg_colors, getString(R.string.GiftThemesSetIn), this::openSetAsTheme)
             .addIf(walletCollectible == null && myProfile && savedStarGift != null && isMine(currentAccount, dialogId), savedStarGift != null && !savedStarGift.unsaved ? R.drawable.menu_hide_from_profile : R.drawable.menu_show_on_profile, getString(savedStarGift != null && !savedStarGift.unsaved ? R.string.Gift2HideFromProfile : R.string.Gift2ShowOnProfile), this::toggleShow)
