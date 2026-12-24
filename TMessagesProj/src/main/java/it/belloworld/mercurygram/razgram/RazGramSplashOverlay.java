@@ -113,8 +113,8 @@ public final class RazGramSplashOverlay {
             activeOverlayRef = new WeakReference<>(overlay);
 
             final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
-            animator.setDuration(1250);
-            animator.setStartDelay(80);
+            animator.setDuration(1100);
+            animator.setStartDelay(0);
             activeAnimatorRef = new WeakReference<>(animator);
 
             final DecelerateInterpolator decel = new DecelerateInterpolator(2.0f);

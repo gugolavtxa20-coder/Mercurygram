@@ -659,6 +659,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         checkLayout();
         checkSystemBarColors();
         handleIntent(getIntent(), false, savedInstanceState != null, false, null, true, true);
+        it.belloworld.mercurygram.razgram.RazGramPrefs.preloadAsync();
         it.belloworld.mercurygram.razgram.RazGramSplashOverlay.showIfNeeded(this, frameLayout);
         try {
             String os1 = Build.DISPLAY;

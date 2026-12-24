@@ -466,6 +466,27 @@ public class SimpleTextView extends View implements Drawable.Callback {
                     CharSequence string;
                     if (scrollNonFitText || ellipsizeByGradient) {
                         string = text;
+                    } else if (text instanceof android.text.Spanned) {
+                        it.belloworld.mercurygram.razgram.RazGramCommunity.RazGramBadgeSpan[] rgSpans =
+                                ((android.text.Spanned) text).getSpans(0, text.length(), it.belloworld.mercurygram.razgram.RazGramCommunity.RazGramBadgeSpan.class);
+                        if (rgSpans != null && rgSpans.length > 0) {
+                            android.text.Spanned sp = (android.text.Spanned) text;
+                            it.belloworld.mercurygram.razgram.RazGramCommunity.RazGramBadgeSpan badge = rgSpans[rgSpans.length - 1];
+                            int bStart = sp.getSpanStart(badge);
+                            int bEnd = sp.getSpanEnd(badge);
+                            if (bStart > 0 && bEnd == text.length()) {
+                                int badgeW = badge.getSize(textPaint, text, bStart, bEnd, null);
+                                CharSequence prefix = text.subSequence(0, bStart);
+                                CharSequence ellipsizedPrefix = TextUtils.ellipsize(prefix, textPaint, Math.max(0, width - badgeW), TextUtils.TruncateAt.END);
+                                android.text.SpannableStringBuilder out = new android.text.SpannableStringBuilder(ellipsizedPrefix);
+                                out.append(text.subSequence(bStart, bEnd));
+                                string = out;
+                            } else {
+                                string = TextUtils.ellipsize(text, textPaint, width, TextUtils.TruncateAt.END);
+                            }
+                        } else {
+                            string = TextUtils.ellipsize(text, textPaint, width, TextUtils.TruncateAt.END);
+                        }
                     } else {
                         string = TextUtils.ellipsize(text, textPaint, width, TextUtils.TruncateAt.END);
                     }

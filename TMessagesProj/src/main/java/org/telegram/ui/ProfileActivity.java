@@ -5821,6 +5821,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             }
 
+            private Paint rgGlowPaint;
+            private float rgGlowW = -1f, rgGlowH = -1f;
+
             @Override
             protected void dispatchDraw(Canvas canvas) {
                 super.dispatchDraw(canvas);
@@ -5835,20 +5838,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         float cx = w * 0.5f;
                         float cy = h * 0.5f;
                         float r = Math.min(w, h) * 0.5f - stroke * 0.5f;
-                        Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                        glowPaint.setStyle(Paint.Style.STROKE);
-                        glowPaint.setStrokeWidth(stroke);
-                        glowPaint.setShader(new android.graphics.LinearGradient(
-                                0, 0, w, h,
-                                new int[]{
-                                        it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_COCKATIEL_YELLOW,
-                                        it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_CHEEK_ORANGE,
-                                        it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_SAND_WARM
-                                },
-                                new float[]{0f, 0.55f, 1f},
-                                android.graphics.Shader.TileMode.CLAMP
-                        ));
-                        canvas.drawCircle(cx, cy, r, glowPaint);
+                        if (rgGlowPaint == null || rgGlowW != w || rgGlowH != h) {
+                            rgGlowW = w;
+                            rgGlowH = h;
+                            rgGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                            rgGlowPaint.setStyle(Paint.Style.STROKE);
+                            rgGlowPaint.setStrokeWidth(stroke);
+                            rgGlowPaint.setShader(new android.graphics.LinearGradient(
+                                    0, 0, w, h,
+                                    new int[]{
+                                            it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_COCKATIEL_YELLOW,
+                                            it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_CHEEK_ORANGE,
+                                            it.belloworld.mercurygram.razgram.RazGramPrefs.COLOR_SAND_WARM
+                                    },
+                                    new float[]{0f, 0.55f, 1f},
+                                    android.graphics.Shader.TileMode.CLAMP
+                            ));
+                        }
+                        canvas.drawCircle(cx, cy, r, rgGlowPaint);
                     }
                 }
             }

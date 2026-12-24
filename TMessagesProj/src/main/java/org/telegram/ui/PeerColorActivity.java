@@ -1957,8 +1957,10 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
             return;
         }
 
-        if (!isChannel && !getUserConfig().isPremium() && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge()) {
-            final TLRPC.User me = getUserConfig().getCurrentUser();
+        final TLRPC.User rgCurrentUser = getUserConfig().getCurrentUser();
+        final boolean rgRealServerPremium = rgCurrentUser != null && rgCurrentUser.premium;
+        if (!isChannel && !rgRealServerPremium && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge()) {
+            final TLRPC.User me = rgCurrentUser;
             it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalNameStyle(namePage.selectedColor, namePage.selectedEmoji);
             it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalProfileStyle(profilePage.selectedColor, profilePage.selectedEmoji);
             it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(me);

@@ -2312,10 +2312,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             }
                             nameString = getString(R.string.SavedMessages);
                         }
-                        if (it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge()) {
-                            nameString = it.belloworld.mercurygram.razgram.RazGramCommunity.appendBadgeIfNeeded(
-                                    nameString, currentAccount, user, true);
-                        }
                     } else if (isTopic) {
                         if (topicIconInName == null) {
                             topicIconInName = new Drawable[1];

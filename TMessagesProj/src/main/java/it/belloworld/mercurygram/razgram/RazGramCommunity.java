@@ -51,6 +51,8 @@ public final class RazGramCommunity {
 
     private static final String CHANNEL_USERNAME = "RazGram1";
     private static final long CHECK_INTERVAL_MS = 15L * 60L * 1000L; // 15 minutes cache TTL
+    private static final long RESOLVE_RETRY_COOLDOWN_MS = 5L * 60L * 1000L;
+    private static final int MAX_IN_FLIGHT = 8;
     private static final String PREF_PREFIX = "rg_member_";
     private static final String PREF_TIME_PREFIX = "rg_member_ts_";
 
@@ -65,6 +67,7 @@ public final class RazGramCommunity {
     private static volatile long cachedChannelId = 0;
     private static volatile long cachedChannelAccessHash = 0;
     private static volatile boolean resolvingChannel = false;
+    private static volatile long lastResolveFailTime = 0;
 
     private RazGramCommunity() {
     }
@@ -159,23 +162,27 @@ public final class RazGramCommunity {
         if (name == null || user == null) {
             return name;
         }
-        int type = resolveBadgeType(currentAccount, user, allowLocalSelfPro);
-        if (type == BADGE_NONE) {
+        try {
+            int type = resolveBadgeType(currentAccount, user, allowLocalSelfPro);
+            if (type == BADGE_NONE) {
+                return name;
+            }
+            String label = getBadgeLabel(type);
+            if (label == null) {
+                return name;
+            }
+            SpannableStringBuilder ssb = new SpannableStringBuilder(name);
+            if (allowLocalSelfPro && UserObject.isUserSelf(user)
+                    && RazGramPrefs.isLocalGiftsEnabled() && RazGramPrefs.getLocalSavedGiftsCount() > 0) {
+                ssb.append(" ✦");
+            }
+            int start = ssb.length();
+            ssb.append('\u200B'); // anchor character replaced by precisely spaced pill span
+            ssb.setSpan(new RazGramBadgeSpan(type, label), start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return ssb;
+        } catch (Throwable ignored) {
             return name;
         }
-        String label = getBadgeLabel(type);
-        if (label == null) {
-            return name;
-        }
-        SpannableStringBuilder ssb = new SpannableStringBuilder(name);
-        if (allowLocalSelfPro && UserObject.isUserSelf(user)
-                && RazGramPrefs.isLocalGiftsEnabled() && RazGramPrefs.getLocalSavedGiftsCount() > 0) {
-            ssb.append(" ✦");
-        }
-        int start = ssb.length();
-        ssb.append('\u200B'); // anchor character replaced by precisely spaced pill span
-        ssb.setSpan(new RazGramBadgeSpan(type, label), start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return ssb;
     }
 
     public static @Nullable String getBadgeLabel(int type) {
@@ -231,10 +238,14 @@ public final class RazGramCommunity {
     }
 
     private static void scheduleChannelMemberCheck(int currentAccount, TLRPC.User user) {
-        if (user == null || user.id <= 0) {
+        if (user == null || user.id <= 0 || inFlightChecks.size() >= MAX_IN_FLIGHT) {
             return;
         }
-        if (!UserConfig.getInstance(currentAccount).isClientActivated()) {
+        try {
+            if (!UserConfig.getInstance(currentAccount).isClientActivated()) {
+                return;
+            }
+        } catch (Throwable ignored) {
             return;
         }
         final long uid = user.id;
@@ -242,52 +253,66 @@ public final class RazGramCommunity {
             return;
         }
         try {
-            if (cachedChannelId == 0) {
-                TLRPC.Chat localChat = MessagesController.getInstance(currentAccount).getChat(cachedChannelId);
-                if (localChat == null) {
-                    resolveChannelAndCheck(currentAccount, user);
+            if (cachedChannelId == 0 || cachedChannelAccessHash == 0) {
+                long now = System.currentTimeMillis();
+                if (now - lastResolveFailTime < RESOLVE_RETRY_COOLDOWN_MS) {
+                    inFlightChecks.remove(uid);
                     return;
                 }
+                resolveChannelAndCheck(currentAccount, uid);
+                return;
             }
-            sendGetParticipant(currentAccount, user);
+            sendGetParticipant(currentAccount, uid);
         } catch (Throwable ignored) {
             inFlightChecks.remove(uid);
         }
     }
 
-    private static void resolveChannelAndCheck(int currentAccount, TLRPC.User user) {
+    private static void resolveChannelAndCheck(int currentAccount, long userId) {
         if (resolvingChannel) {
-            inFlightChecks.remove(user.id);
+            inFlightChecks.remove(userId);
             return;
         }
         resolvingChannel = true;
-        TLRPC.TL_contacts_resolveUsername req = new TLRPC.TL_contacts_resolveUsername();
-        req.username = CHANNEL_USERNAME;
-        ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
-            resolvingChannel = false;
-            try {
-                if (error == null && response instanceof TLRPC.TL_contacts_resolvedPeer) {
-                    TLRPC.TL_contacts_resolvedPeer peer = (TLRPC.TL_contacts_resolvedPeer) response;
-                    if (peer.chats != null && !peer.chats.isEmpty()) {
-                        TLRPC.Chat ch = peer.chats.get(0);
-                        if (ch != null && ch.id != 0) {
-                            cachedChannelId = ch.id;
-                            cachedChannelAccessHash = ch.access_hash;
-                            sendGetParticipant(currentAccount, user);
-                            return;
+        try {
+            TLRPC.TL_contacts_resolveUsername req = new TLRPC.TL_contacts_resolveUsername();
+            req.username = CHANNEL_USERNAME;
+            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                resolvingChannel = false;
+                try {
+                    if (error == null && response instanceof TLRPC.TL_contacts_resolvedPeer) {
+                        TLRPC.TL_contacts_resolvedPeer peer = (TLRPC.TL_contacts_resolvedPeer) response;
+                        if (peer.chats != null && !peer.chats.isEmpty()) {
+                            TLRPC.Chat ch = peer.chats.get(0);
+                            if (ch != null && ch.id != 0 && ch.access_hash != 0) {
+                                cachedChannelId = ch.id;
+                                cachedChannelAccessHash = ch.access_hash;
+                                sendGetParticipant(currentAccount, userId);
+                                return;
+                            }
                         }
                     }
+                } catch (Throwable ignored) {
                 }
-            } catch (Throwable ignored) {
-            }
-            inFlightChecks.remove(user.id);
-        });
+                lastResolveFailTime = System.currentTimeMillis();
+                inFlightChecks.remove(userId);
+            }));
+        } catch (Throwable ignored) {
+            resolvingChannel = false;
+            lastResolveFailTime = System.currentTimeMillis();
+            inFlightChecks.remove(userId);
+        }
     }
 
-    private static void sendGetParticipant(int currentAccount, TLRPC.User user) {
+    private static void sendGetParticipant(int currentAccount, long userId) {
         try {
-            if (cachedChannelId == 0 || cachedChannelAccessHash == 0) {
-                inFlightChecks.remove(user.id);
+            if (cachedChannelId == 0 || cachedChannelAccessHash == 0 || userId <= 0) {
+                inFlightChecks.remove(userId);
+                return;
+            }
+            TLRPC.InputPeer inputPeer = MessagesController.getInstance(currentAccount).getInputPeer(userId);
+            if (inputPeer == null || inputPeer instanceof TLRPC.TL_inputPeerEmpty) {
+                inFlightChecks.remove(userId);
                 return;
             }
             TLRPC.TL_inputChannel inputChannel = new TLRPC.TL_inputChannel();
@@ -296,19 +321,22 @@ public final class RazGramCommunity {
 
             TLRPC.TL_channels_getParticipant req = new TLRPC.TL_channels_getParticipant();
             req.channel = inputChannel;
-            req.participant = MessagesController.getInstance(currentAccount).getInputPeer(user.id);
+            req.participant = inputPeer;
 
-            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> {
-                inFlightChecks.remove(user.id);
-                if (error == null && response instanceof TLRPC.TL_channels_channelParticipant) {
-                    saveMembership(user.id, true);
-                } else {
-                    // Cache negative result silently to avoid spamming MTProto
-                    saveMembership(user.id, false);
+            ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                inFlightChecks.remove(userId);
+                try {
+                    if (error == null && response instanceof TLRPC.TL_channels_channelParticipant) {
+                        saveMembership(userId, true);
+                    } else {
+                        // Cache negative result silently to avoid spamming MTProto
+                        saveMembership(userId, false);
+                    }
+                } catch (Throwable ignored) {
                 }
-            });
+            }));
         } catch (Throwable ignored) {
-            inFlightChecks.remove(user.id);
+            inFlightChecks.remove(userId);
         }
     }
 
@@ -322,6 +350,11 @@ public final class RazGramCommunity {
         private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
+        private LinearGradient cachedShader;
+        private float cachedLeft = Float.NaN;
+        private float cachedTop = Float.NaN;
+        private float cachedRight = Float.NaN;
+        private float cachedBottom = Float.NaN;
 
         public RazGramBadgeSpan(int type, String label) {
             this.type = type;
@@ -340,11 +373,11 @@ public final class RazGramCommunity {
         }
 
         private float getPillTextSize(Paint paint) {
-            return Math.max(AndroidUtilities.dpf2(9.5f), Math.min(AndroidUtilities.dpf2(11.5f), paint.getTextSize() * 0.60f));
+            return Math.max(AndroidUtilities.dpf2(9.0f), Math.min(AndroidUtilities.dpf2(11.0f), paint.getTextSize() * 0.58f));
         }
 
         private float getMarginStart() {
-            return AndroidUtilities.dpf2(6f);
+            return AndroidUtilities.dpf2(5f);
         }
 
         private float getMarginEnd() {
@@ -352,11 +385,11 @@ public final class RazGramCommunity {
         }
 
         private float getPadH() {
-            return AndroidUtilities.dpf2(6f);
+            return AndroidUtilities.dpf2(5.5f);
         }
 
         private float getPillHeight(float textSize) {
-            return textSize + AndroidUtilities.dpf2(5.5f);
+            return textSize + AndroidUtilities.dpf2(5f);
         }
 
         @Override
@@ -384,28 +417,36 @@ public final class RazGramCommunity {
             float cy = y + (pFm.ascent + pFm.descent) * 0.5f;
             rect.set(left, cy - h * 0.5f, left + pillW, cy + h * 0.5f);
 
-            int c1;
-            int c2;
-            switch (type) {
-                case BADGE_DEV:
-                    c1 = RazGramPrefs.COLOR_CHEEK_ORANGE;
-                    c2 = 0xFFD93B14;
-                    break;
-                case BADGE_PRO_BIO:
-                case BADGE_LOCAL_PRO:
-                    c1 = RazGramPrefs.COLOR_CHEEK_ORANGE;
-                    c2 = RazGramPrefs.COLOR_SUNNY_GOLD;
-                    break;
-                case BADGE_COMMUNITY:
-                case BADGE_USER_BIO:
-                case BADGE_USER_NAME:
-                default:
-                    c1 = RazGramPrefs.COLOR_SAND_LIGHT;
-                    c2 = RazGramPrefs.COLOR_SAND_WARM;
-                    break;
+            if (cachedShader == null || rect.left != cachedLeft || rect.top != cachedTop
+                    || rect.right != cachedRight || rect.bottom != cachedBottom) {
+                int c1;
+                int c2;
+                switch (type) {
+                    case BADGE_DEV:
+                        c1 = RazGramPrefs.COLOR_CHEEK_ORANGE;
+                        c2 = 0xFFD93B14;
+                        break;
+                    case BADGE_PRO_BIO:
+                    case BADGE_LOCAL_PRO:
+                        c1 = RazGramPrefs.COLOR_CHEEK_ORANGE;
+                        c2 = RazGramPrefs.COLOR_SUNNY_GOLD;
+                        break;
+                    case BADGE_COMMUNITY:
+                    case BADGE_USER_BIO:
+                    case BADGE_USER_NAME:
+                    default:
+                        c1 = RazGramPrefs.COLOR_SAND_LIGHT;
+                        c2 = RazGramPrefs.COLOR_SAND_WARM;
+                        break;
+                }
+                cachedLeft = rect.left;
+                cachedTop = rect.top;
+                cachedRight = rect.right;
+                cachedBottom = rect.bottom;
+                cachedShader = new LinearGradient(rect.left, rect.top, rect.right, rect.bottom, c1, c2, Shader.TileMode.CLAMP);
+                bgPaint.setShader(cachedShader);
             }
             float radius = h * 0.5f;
-            bgPaint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom, c1, c2, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(rect, radius, radius, bgPaint);
             canvas.drawRoundRect(rect, radius, radius, borderPaint);
 

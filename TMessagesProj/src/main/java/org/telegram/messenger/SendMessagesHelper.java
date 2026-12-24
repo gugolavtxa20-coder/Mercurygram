@@ -2080,6 +2080,45 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (document == null) {
             return;
         }
+        // RazGram: send premium stickers locally without server rejection when local Premium is enabled
+        try {
+            final TLRPC.User rgMe = getUserConfig().getCurrentUser();
+            if ((rgMe == null || !rgMe.premium)
+                    && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge()
+                    && MessageObject.isPremiumSticker(document)
+                    && !DialogObject.isEncryptedDialog(peer)) {
+                TLRPC.TL_message message = new TLRPC.TL_message();
+                message.local_id = message.id = getUserConfig().getNewMessageId();
+                message.random_id = getNextRandomId();
+                message.dialog_id = peer;
+                message.peer_id = getMessagesController().getPeer(peer);
+                message.from_id = new TLRPC.TL_peerUser();
+                message.from_id.user_id = getUserConfig().getClientUserId();
+                message.out = true;
+                message.unread = false;
+                message.date = getConnectionsManager().getCurrentTime();
+                message.message = caption != null ? caption.toString() : "";
+                message.flags = TLRPC.MESSAGE_FLAG_HAS_FROM_ID | TLRPC.MESSAGE_FLAG_HAS_MEDIA;
+                TLRPC.TL_messageMediaDocument media = new TLRPC.TL_messageMediaDocument();
+                media.document = document;
+                media.flags |= 1;
+                message.media = media;
+                message.send_state = MessageObject.MESSAGE_SEND_STATE_SENT;
+                getUserConfig().saveConfig(false);
+
+                MessageObject msgObj = new MessageObject(currentAccount, message, false, true);
+                msgObj.wasJustSent = true;
+                ArrayList<MessageObject> objArr = new ArrayList<>();
+                objArr.add(msgObj);
+                getMessagesController().updateInterfaceWithMessages(peer, objArr, 0);
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+                ArrayList<TLRPC.Message> arr = new ArrayList<>();
+                arr.add(message);
+                getMessagesStorage().putMessages(arr, false, true, false, 0, false, 0, 0);
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
         if (DialogObject.isEncryptedDialog(peer)) {
             int encryptedId = DialogObject.getEncryptedChatId(peer);
             TLRPC.EncryptedChat encryptedChat = getMessagesController().getEncryptedChat(encryptedId);

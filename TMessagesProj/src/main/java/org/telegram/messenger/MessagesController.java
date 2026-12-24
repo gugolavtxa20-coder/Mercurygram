@@ -2467,21 +2467,26 @@ public class MessagesController extends BaseController implements NotificationCe
             new_emoji_status = emojiStatusCollectibleFromGift((TL_stars.TL_starGiftUnique) gift);
         }
 
-        if (myself && !getUserConfig().isPremium() && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge()) {
-            long docId = 0L;
-            int until = 0;
-            if (new_emoji_status instanceof TLRPC.TL_emojiStatus) {
-                docId = ((TLRPC.TL_emojiStatus) new_emoji_status).document_id;
-                until = ((TLRPC.TL_emojiStatus) new_emoji_status).until;
+        final TLRPC.User selfUserForPremium = getUserConfig().getCurrentUser();
+        final boolean isRealServerPremium = selfUserForPremium != null && selfUserForPremium.premium;
+        if (myself && !isRealServerPremium && it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge()) {
+            final boolean isEmpty = new_emoji_status == null || new_emoji_status instanceof TLRPC.TL_emojiStatusEmpty;
+            TLRPC.EmojiStatus statusToSave = isEmpty ? null : new_emoji_status;
+            if (statusToSave instanceof TLRPC.TL_emojiStatus && ((TLRPC.TL_emojiStatus) statusToSave).document_id == 0L) {
+                statusToSave = null;
             }
-            it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalEmojiStatus(docId, until);
-            TLRPC.User user = getUserConfig().getCurrentUser();
-            if (user != null) {
-                user.emoji_status = docId != 0L ? new_emoji_status : null;
-                getNotificationCenter().postNotificationName(NotificationCenter.userEmojiStatusUpdated, user);
+            if (statusToSave instanceof TLRPC.TL_emojiStatusCollectible) {
+                TLRPC.TL_emojiStatusCollectible c = (TLRPC.TL_emojiStatusCollectible) statusToSave;
+                if (c.title == null) c.title = "";
+                if (c.slug == null) c.slug = "";
             }
-            getMessagesController().updateEmojiStatusUntilUpdate(dialogId, docId != 0L ? new_emoji_status : null);
-            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS | MessagesController.UPDATE_MASK_NAME);
+            it.belloworld.mercurygram.razgram.RazGramPrefs.saveLocalEmojiStatus(statusToSave);
+            if (selfUserForPremium != null) {
+                selfUserForPremium.emoji_status = statusToSave;
+                getNotificationCenter().postNotificationName(NotificationCenter.userEmojiStatusUpdated, selfUserForPremium);
+            }
+            getMessagesController().updateEmojiStatusUntilUpdate(dialogId, statusToSave);
+            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS | MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_ALL);
             endSelfEdit();
             if (onDone != null) {
                 onDone.run();
@@ -4901,7 +4906,10 @@ public class MessagesController extends BaseController implements NotificationCe
         } else {
             if (!fromCache) {
                 if (user.id == getUserConfig().getClientUserId()) {
-                    it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(user);
+                    try {
+                        it.belloworld.mercurygram.razgram.RazGramPrefs.applySavedProfileStyle(user);
+                    } catch (Throwable ignored) {
+                    }
                 }
                 users.put(user.id, user);
                 if (user.id == getUserConfig().getClientUserId()) {

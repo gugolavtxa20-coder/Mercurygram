@@ -584,7 +584,14 @@ public class UserConfig extends BaseController {
         if (user == null) {
             return false;
         }
-        return user.premium;
+        if (user.premium) {
+            return true;
+        }
+        try {
+            return it.belloworld.mercurygram.razgram.RazGramPrefs.isLocalPremiumBadge();
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public Long getEmojiStatus() {
